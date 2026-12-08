@@ -1,83 +1,37 @@
 package com.gavin.dapurwawa.data.repository
 
 import com.gavin.dapurwawa.data.model.Recipe
-import com.gavin.dapurwawa.data.remote.MealApiClient
-import com.gavin.dapurwawa.data.remote.MealApiService
+import com.gavin.dapurwawa.data.remote.MealDbApi
 import com.gavin.dapurwawa.data.remote.toRecipe
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 
-/**
- * Sumber data resep. ViewModel hanya mengenal interface ini,
- * jadi bisa pakai data asli (Network) atau data dummy (untuk Preview).
- */
-interface RecipeRepository {
-    suspend fun searchRecipes(name: String): List<Recipe>
-    suspend fun getRecipesByIngredient(ingredient: String): List<Recipe>
-    suspend fun getRecipesByCategory(category: String): List<Recipe>
-    suspend fun getCategories(): List<String>
-    suspend fun getRecipe(id: String): Recipe?
-}
+class RecipeRepository(
+    private val api: MealDbApi,
+    private val accountRepository: AccountRepository,
+) {
 
-/** Data asli dari TheMealDB lewat Retrofit. Error (tidak ada internet, dll.) ditangani di ViewModel. */
-class NetworkRecipeRepository(
-    private val api: MealApiService = MealApiClient.service,
-) : RecipeRepository {
+    suspend fun getRecipe(recipeId: String): Result<Recipe> {
+        if (recipeId == RANDOM_ID) return safeCall { api.random().firstRecipe() }
+        accountRepository.findMyRecipe(recipeId)?.let { return Result.success(it) }
 
-    override suspend fun searchRecipes(name: String): List<Recipe> {
-        val response = api.searchMeals(name)
-        return response.meals.orEmpty().map { it.toRecipe() }
+        val remote = safeCall { api.lookup(recipeId).firstRecipe() }
+        if (remote.isSuccess) return remote
+        return accountRepository.findFavorite(recipeId)?.let { Result.success(it) } ?: remote
     }
 
-    // filter.php hanya mengirim nama, foto, id, dan area (tanpa bahan & kategori)
-    override suspend fun getRecipesByIngredient(ingredient: String): List<Recipe> {
-        val response = api.filterByIngredient(ingredient)
-        return response.meals.orEmpty().map { it.toRecipe() }
-    }
+    private fun com.gavin.dapurwawa.data.remote.MealsResponse.firstRecipe(): Recipe =
+        meals?.firstOrNull()?.toRecipe() ?: throw NoSuchElementException("Resep tidak ditemukan.")
 
-    override suspend fun getRecipesByCategory(category: String): List<Recipe> {
-        val response = api.filterByCategory(category)
-        // Kategorinya sudah pasti sama dengan yang dipilih, jadi kita isi sendiri
-        return response.meals.orEmpty().map { it.toRecipe().copy(category = category) }
-    }
-
-    override suspend fun getCategories(): List<String> {
-        val response = api.getCategories()
-        return response.meals.orEmpty().map { it.strCategory }
-    }
-
-    override suspend fun getRecipe(id: String): Recipe? {
-        val response = api.getMealDetail(id)
-        return response.meals?.firstOrNull()?.toRecipe()
-    }
-}
-
-/** Data dummy (isi sama dengan API) untuk Preview / tes tanpa internet. */
-class DummyRecipeRepository : RecipeRepository {
-
-    override suspend fun searchRecipes(name: String): List<Recipe> {
-        delay(600)
-        return DummyRecipes.all.filter { it.name.contains(name, ignoreCase = true) }
-    }
-
-    override suspend fun getRecipesByIngredient(ingredient: String): List<Recipe> {
-        delay(600)
-        return DummyRecipes.all.filter { recipe ->
-            recipe.ingredients.any { it.name.equals(ingredient, ignoreCase = true) }
+    private suspend fun <T> safeCall(block: suspend () -> T): Result<T> =
+        try {
+            Result.success(block())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
         }
-    }
 
-    override suspend fun getRecipesByCategory(category: String): List<Recipe> {
-        delay(600)
-        return DummyRecipes.all.filter { it.category == category }
-    }
-
-    override suspend fun getCategories(): List<String> {
-        delay(300)
-        return DummyRecipes.all.map { it.category }.distinct().sorted()
-    }
-
-    override suspend fun getRecipe(id: String): Recipe? {
-        delay(300)
-        return DummyRecipes.all.find { it.id == id }
+    companion object {
+        const val RANDOM_ID = "random"
     }
 }

@@ -13,8 +13,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             DapurWawaTheme {
-                // Sementara start di Discover. Bottom bar + Home (Rafi) & Akun (Wawa)
-                // ditambahkan di DapurWawaNavHost saat digabung.
                 DapurWawaNavHost()
             }
         }

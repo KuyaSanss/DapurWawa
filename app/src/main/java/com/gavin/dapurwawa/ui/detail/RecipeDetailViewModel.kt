@@ -2,10 +2,15 @@ package com.gavin.dapurwawa.ui.detail
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.toRoute
+import com.gavin.dapurwawa.DapurWawaApp
 import com.gavin.dapurwawa.data.model.Recipe
-import com.gavin.dapurwawa.data.repository.NetworkRecipeRepository
+import com.gavin.dapurwawa.data.repository.AccountRepository
 import com.gavin.dapurwawa.data.repository.RecipeRepository
 import com.gavin.dapurwawa.ui.navigation.RecipeDetailRoute
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,10 +38,18 @@ sealed interface RecipeDetailUiState {
     ) : RecipeDetailUiState
 }
 
-class RecipeDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
+/**
+ * Detail resep. Data diambil lewat RecipeRepository (bisa resep TheMealDB,
+ * resep upload user, atau resep acak), dan favorit disimpan permanen lewat
+ * AccountRepository (fitur Account).
+ */
+class RecipeDetailViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val recipeRepository: RecipeRepository,
+    private val accountRepository: AccountRepository,
+) : ViewModel() {
 
-    private val repository: RecipeRepository = NetworkRecipeRepository()
-    private val recipeId = savedStateHandle.toRoute<RecipeDetailRoute>().id
+    private val recipeId = savedStateHandle.toRoute<RecipeDetailRoute>().recipeId
 
     private val _uiState = MutableStateFlow<RecipeDetailUiState>(RecipeDetailUiState.Loading)
     val uiState: StateFlow<RecipeDetailUiState> = _uiState.asStateFlow()
@@ -45,21 +58,22 @@ class RecipeDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         loadRecipe()
     }
 
-    /** Ambil detail resep dari lookup.php?i=<id>. Dipanggil lagi oleh tombol "Try again". */
+    /** Ambil detail resep. Dipanggil lagi oleh tombol "Try again". */
     fun loadRecipe() {
         viewModelScope.launch {
             _uiState.value = RecipeDetailUiState.Loading
-            try {
-                val recipe = repository.getRecipe(recipeId)
-                _uiState.value = if (recipe == null) {
-                    RecipeDetailUiState.NotFound
-                } else {
-                    RecipeDetailUiState.Success(recipe)
-                }
-            } catch (e: IOException) {
-                _uiState.value = RecipeDetailUiState.Error("No internet connection. Check your connection and try again.")
-            } catch (e: HttpException) {
-                _uiState.value = RecipeDetailUiState.Error("Server error (${e.code()}). Please try again later.")
+            val result = recipeRepository.getRecipe(recipeId)
+            val recipe = result.getOrNull()
+            val error = result.exceptionOrNull()
+
+            _uiState.value = when {
+                recipe != null -> RecipeDetailUiState.Success(
+                    recipe = recipe,
+                    isSaved = accountRepository.isFavorite(recipe.id),
+                )
+                error is IOException -> RecipeDetailUiState.Error("No internet connection. Check your connection and try again.")
+                error is HttpException -> RecipeDetailUiState.Error("Server error (${error.code()}). Please try again later.")
+                else -> RecipeDetailUiState.NotFound
             }
         }
     }
@@ -71,10 +85,27 @@ class RecipeDetailViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
         it.copy(checkedIngredients = if (index in checked) checked - index else checked + index)
     }
 
-    // TODO: simpan ke Favorites (fitur Account) saat backend sudah ada
-    fun toggleSaved() = updateSuccess { it.copy(isSaved = !it.isSaved) }
+    /** Simpan / hapus dari Favorit (tersimpan permanen, muncul di tab Favorit halaman Account). */
+    fun toggleSaved() = updateSuccess {
+        val isSaved = accountRepository.toggleFavorite(it.recipe)
+        it.copy(isSaved = isSaved)
+    }
 
     private fun updateSuccess(transform: (RecipeDetailUiState.Success) -> RecipeDetailUiState.Success) {
         _uiState.update { if (it is RecipeDetailUiState.Success) transform(it) else it }
+    }
+
+    companion object {
+        // Repository diambil dari AppContainer (DapurWawaApp) supaya sama dengan yang dipakai Account
+        val Factory = viewModelFactory {
+            initializer {
+                val app = this[APPLICATION_KEY] as DapurWawaApp
+                RecipeDetailViewModel(
+                    createSavedStateHandle(),
+                    app.container.recipeRepository,
+                    app.container.accountRepository,
+                )
+            }
+        }
     }
 }

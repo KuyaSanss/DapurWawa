@@ -65,7 +65,7 @@ private val SavedRed = Color(0xFFD64545)
 @Composable
 fun RecipeDetailScreen(
     onBack: () -> Unit,
-    viewModel: RecipeDetailViewModel = viewModel(),
+    viewModel: RecipeDetailViewModel = viewModel(factory = RecipeDetailViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     RecipeDetailContent(
@@ -240,7 +240,8 @@ private fun DetailBody(
             DetailTab.INSTRUCTIONS -> item(key = "instructions") {
                 // Langkah memasak dibiarkan apa adanya dari API (satu teks panjang).
                 Text(
-                    text = recipe.instructions,
+                    // Resep TheMealDB: satu paragraf. Resep upload user: tiap langkah dipisah baris kosong.
+                    text = recipe.steps.joinToString("\n\n"),
                     fontSize = 15.sp,
                     lineHeight = 24.sp,
                     color = DiscoverColors.Ink,
@@ -341,7 +342,7 @@ private fun RecipeInfo(recipe: Recipe) {
             ) {
                 recipe.tools.forEach { tool ->
                     Text(
-                        text = tool.label,
+                        text = tool,
                         fontSize = 13.sp,
                         color = DiscoverColors.Accent,
                         modifier = Modifier
