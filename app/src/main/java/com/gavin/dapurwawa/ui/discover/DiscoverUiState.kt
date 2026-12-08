@@ -1,6 +1,5 @@
 package com.gavin.dapurwawa.ui.discover
 
-import com.gavin.dapurwawa.data.model.CookingTool
 import com.gavin.dapurwawa.data.model.Recipe
 
 /**
@@ -14,7 +13,7 @@ data class DiscoverUiState(
     val searchQuery: String = "",
     val ingredientOptions: List<String> = emptyList(),
     val selectedIngredient: String? = null,
-    val selectedTools: Set<CookingTool> = emptySet(),
+    val selectedTools: Set<String> = emptySet(),
     val categories: List<String> = emptyList(),
     val selectedCategory: String? = null,
     val results: List<Recipe> = emptyList(),

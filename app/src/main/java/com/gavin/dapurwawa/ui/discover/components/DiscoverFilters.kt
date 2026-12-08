@@ -40,7 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gavin.dapurwawa.data.model.CookingTool
+import com.gavin.dapurwawa.data.model.CookingTools
 import com.gavin.dapurwawa.ui.discover.DiscoverColors
 
 /** Search bar untuk mencari NAMA resep (TheMealDB search.php?s=). */
@@ -138,8 +138,8 @@ fun IngredientFilterChip(
 
 @Composable
 fun ToolSelector(
-    selected: Set<CookingTool>,
-    onToggle: (CookingTool) -> Unit,
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
@@ -149,7 +149,7 @@ fun ToolSelector(
             .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CookingTool.entries.forEach { tool ->
+        CookingTools.DEFAULTS.forEach { tool ->
             ToolToggle(
                 tool = tool,
                 isSelected = tool in selected,
@@ -161,7 +161,7 @@ fun ToolSelector(
 
 @Composable
 private fun ToolToggle(
-    tool: CookingTool,
+    tool: String,
     isSelected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -185,7 +185,7 @@ private fun ToolToggle(
             )
         }
         Text(
-            text = tool.label,
+            text = tool,
             fontSize = 13.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (isSelected) DiscoverColors.Accent else DiscoverColors.Ink,

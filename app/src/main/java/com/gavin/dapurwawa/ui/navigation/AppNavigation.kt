@@ -33,6 +33,7 @@ import androidx.navigation.compose.rememberNavController
 import com.gavin.dapurwawa.data.repository.RecipeRepository
 import com.gavin.dapurwawa.ui.account.AccountScreen
 import com.gavin.dapurwawa.ui.detail.RecipeDetailScreen
+import com.gavin.dapurwawa.ui.discover.DiscoverScreen
 import com.gavin.dapurwawa.ui.placeholder.PlaceholderTabScreen
 import com.gavin.dapurwawa.ui.theme.DapurColors
 import com.gavin.dapurwawa.ui.upload.UploadRecipeScreen
@@ -114,11 +115,8 @@ fun DapurWawaNavHost(startOnAccount: Boolean = true) {
                     )
                 }
                 composable<DiscoverRoute> {
-                    PlaceholderTabScreen(
-                        title = "Discover",
-                        owner = "Gavin",
-                        description = "Cari resep berdasarkan bahan atau alat masak, lengkap dengan filter tanpa oven.",
-                        onOpenRandomRecipe = { navController.navigate(RecipeDetailRoute(RecipeRepository.RANDOM_ID)) },
+                    DiscoverScreen(
+                        onRecipeClick = { id -> navController.navigate(RecipeDetailRoute(id)) },
                     )
                 }
                 composable<AccountRoute> {

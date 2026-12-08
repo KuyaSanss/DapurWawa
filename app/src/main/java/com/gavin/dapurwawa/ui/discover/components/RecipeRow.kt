@@ -80,7 +80,7 @@ fun RecipeRow(
                 details.add("${recipe.ingredients.size} ingredients")
             }
             if (recipe.tools.isNotEmpty()) {
-                details.add(recipe.tools.joinToString { it.label })
+                details.add(recipe.tools.joinToString())
             }
             if (details.isNotEmpty()) {
                 Text(

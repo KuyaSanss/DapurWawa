@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.gavin.dapurwawa.data.model.CookingTool
 import com.gavin.dapurwawa.data.repository.DummyRecipes
 import com.gavin.dapurwawa.ui.discover.components.CategoryTabs
 import com.gavin.dapurwawa.ui.discover.components.IngredientFilterChip
@@ -65,7 +64,7 @@ fun DiscoverContent(
     state: DiscoverUiState,
     onSearchChange: (String) -> Unit,
     onSelectIngredient: (String) -> Unit,
-    onToggleTool: (CookingTool) -> Unit,
+    onToggleTool: (String) -> Unit,
     onSelectCategory: (String?) -> Unit,
     onClearFilters: () -> Unit,
     onRetry: () -> Unit,

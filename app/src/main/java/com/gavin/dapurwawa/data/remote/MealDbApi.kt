@@ -1,6 +1,5 @@
 package com.gavin.dapurwawa.data.remote
 
-import com.gavin.dapurwawa.data.model.CookingTools
 import com.gavin.dapurwawa.data.model.Ingredient
 import com.gavin.dapurwawa.data.model.Recipe
 import kotlinx.serialization.Serializable
@@ -61,37 +60,10 @@ fun JsonObject.toRecipe(): Recipe {
         ingredients = (1..20).mapNotNull { i ->
             field("strIngredient$i")?.let { Ingredient(it, field("strMeasure$i").orEmpty()) }
         },
-        steps = splitSteps(instructions),
-        tools = guessTools(instructions),
+        // Langkah memasak dibiarkan satu paragraf panjang, apa adanya dari API.
+        steps = if (instructions.isEmpty()) emptyList() else listOf(instructions),
+        // TheMealDB tidak menyediakan alat masak, jadi dikosongkan (= "tidak dicantumkan").
+        tools = emptyList(),
         videoUrl = field("strYoutube"),
     )
-}
-
-private val stepLabel = Regex("""^(step\s*)?\d+[.):]?$""", RegexOption.IGNORE_CASE)
-private val leadingNumber = Regex("""^(step\s*)?\d+[.):]\s*""", RegexOption.IGNORE_CASE)
-
-fun splitSteps(instructions: String): List<String> {
-    val lines = instructions.lines()
-        .map { it.trim() }
-        .filter { it.isNotEmpty() && !stepLabel.matches(it) }
-        .map { it.replace(leadingNumber, "") }
-    if (lines.size >= 3) return lines
-    return instructions.replace("\n", " ")
-        .split(Regex("""(?<=[.!?])\s+"""))
-        .map { it.trim() }
-        .filter { it.length > 2 }
-}
-
-fun guessTools(instructions: String): List<String> {
-    val text = instructions.lowercase()
-    val tools = linkedSetOf<String>()
-    if (listOf("fry", "pan", "wok", "saute", "sauté", "skillet", "brown").any { it in text }) tools += CookingTools.TEFLON
-    if (listOf("boil", "simmer", "saucepan", "pot", "stock").any { it in text }) tools += CookingTools.PANCI
-    if (listOf("oven", "bake", "roast", "grill").any { it in text }) tools += CookingTools.OVEN
-    if ("microwave" in text) tools += CookingTools.MICROWAVE
-    if ("rice cooker" in text) tools += CookingTools.RICE_COOKER
-    if (tools.isEmpty() || CookingTools.TEFLON in tools || CookingTools.PANCI in tools) {
-        tools.add(CookingTools.KOMPOR)
-    }
-    return CookingTools.DEFAULTS.filter { it in tools }
 }

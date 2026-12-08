@@ -2,10 +2,9 @@ package com.gavin.dapurwawa.ui.discover
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.gavin.dapurwawa.data.model.CookingTool
 import com.gavin.dapurwawa.data.model.Recipe
-import com.gavin.dapurwawa.data.repository.NetworkRecipeRepository
-import com.gavin.dapurwawa.data.repository.RecipeRepository
+import com.gavin.dapurwawa.data.repository.DiscoverRepository
+import com.gavin.dapurwawa.data.repository.NetworkDiscoverRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +25,7 @@ private val INGREDIENT_OPTIONS = listOf(
 )
 
 class DiscoverViewModel(
-    private val repository: RecipeRepository = NetworkRecipeRepository(),
+    private val repository: DiscoverRepository = NetworkDiscoverRepository(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DiscoverUiState(ingredientOptions = INGREDIENT_OPTIONS))
@@ -55,7 +54,7 @@ class DiscoverViewModel(
         loadResults()
     }
 
-    fun toggleTool(tool: CookingTool) {
+    fun toggleTool(tool: String) {
         _uiState.update {
             val tools = if (tool in it.selectedTools) it.selectedTools - tool else it.selectedTools + tool
             it.copy(selectedTools = tools)

@@ -42,9 +42,10 @@ fun MealDto.toRecipe(): Recipe {
         name = strMeal ?: "",
         category = strCategory ?: "",
         area = strArea ?: "",
-        imageUrl = strMealThumb ?: "",
+        imageUrl = strMealThumb,
         ingredients = ingredients,
-        instructions = strInstructions?.trim() ?: "",
+        // Langkah memasak dibiarkan satu paragraf panjang dari API
+        steps = if (strInstructions.isNullOrBlank()) emptyList() else listOf(strInstructions.trim()),
         videoUrl = if (strYoutube.isNullOrBlank()) null else strYoutube,
     )
 }
