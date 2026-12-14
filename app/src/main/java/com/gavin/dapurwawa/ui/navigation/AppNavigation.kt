@@ -39,7 +39,7 @@ import com.gavin.dapurwawa.ui.auth.LoginScreen
 import com.gavin.dapurwawa.ui.account.AccountScreen
 import com.gavin.dapurwawa.ui.detail.RecipeDetailScreen
 import com.gavin.dapurwawa.ui.discover.DiscoverScreen
-import com.gavin.dapurwawa.ui.placeholder.PlaceholderTabScreen
+import com.gavin.dapurwawa.ui.home.HomeScreen
 import com.gavin.dapurwawa.ui.theme.DapurColors
 import com.gavin.dapurwawa.ui.upload.UploadRecipeScreen
 import kotlinx.serialization.Serializable
@@ -132,11 +132,9 @@ private fun DapurWawaAppContent() {
                 exitTransition = { fadeOut() },
             ) {
                 composable<HomeRoute> {
-                    PlaceholderTabScreen(
-                        title = "Home",
-                        owner = "Rafi",
-                        description = "Ide Hari Ini, Resep Hemat, Masak Cepat, dan Terakhir Dilihat.",
-                        onOpenRandomRecipe = { navController.navigate(RecipeDetailRoute(RecipeRepository.RANDOM_ID)) },
+                    HomeScreen(
+                        onRecipeClick = { id -> navController.navigate(RecipeDetailRoute(id)) },
+                        onNavigateToDiscover = { navController.switchTab(DiscoverRoute) },
                     )
                 }
                 composable<DiscoverRoute> {
