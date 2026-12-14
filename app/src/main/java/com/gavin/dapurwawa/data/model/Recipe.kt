@@ -30,7 +30,7 @@ data class Recipe(
 @Serializable
 data class UserProfile(
     val name: String = "Wawa Putri",
-    val bio: String = "Mahasiswa kos, baru belajar masak",
+    val bio: String = "",
 ) {
     val initials: String
         get() = name.trim().split(" ").filter { it.isNotBlank() }.take(2)

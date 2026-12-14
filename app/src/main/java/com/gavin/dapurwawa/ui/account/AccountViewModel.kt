@@ -10,6 +10,8 @@ import com.gavin.dapurwawa.data.model.CookingTools
 import com.gavin.dapurwawa.data.model.Recipe
 import com.gavin.dapurwawa.data.model.UserProfile
 import com.gavin.dapurwawa.data.repository.AccountRepository
+import com.gavin.dapurwawa.data.repository.AuthRepository
+import com.gavin.dapurwawa.data.repository.Session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,9 +20,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class AccountTab(val label: String) {
-    FAVORITES("Favorit"),
-    MY_RECIPES("Resep Saya"),
-    TOOLS("Alat Saya"),
+    FAVORITES("Favorites"),
+    MY_RECIPES("My Recipes"),
+    TOOLS("My Tools"),
 }
 
 data class AccountUiState(
@@ -33,12 +35,15 @@ data class AccountUiState(
     val ownedTools: Set<String> = emptySet(),
     val selectedTab: AccountTab = AccountTab.FAVORITES,
     val showPublic: Boolean = true,
+    val isGuest: Boolean = false,
+    val email: String = "",
 ) {
     val uploadedCount: Int get() = publicCount + privateCount
 }
 
 class AccountViewModel(
     private val repository: AccountRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
     private val selectedTab = MutableStateFlow(AccountTab.FAVORITES)
@@ -48,17 +53,22 @@ class AccountViewModel(
         repository.data,
         selectedTab,
         showPublic,
-    ) { data, tab, public ->
+        authRepository.session,
+    ) { data, tab, public, session ->
+        val isGuest = session !is Session.User
         AccountUiState(
-            profile = data.profile,
+            // Guest: tampilan sama, tapi tanpa data akun (profil, favorit, alat, resep)
+            profile = if (isGuest) UserProfile(name = "Guest", bio = "Sign in to save your profile, favorites and tools") else data.profile,
             favorites = data.favorites,
             visibleMyRecipes = data.myRecipes.filter { it.isPublic == public },
             publicCount = data.myRecipes.count { it.isPublic },
             privateCount = data.myRecipes.count { !it.isPublic },
             allTools = CookingTools.DEFAULTS + data.ownedTools.filterNot { it in CookingTools.DEFAULTS },
-            ownedTools = data.ownedTools.toSet(),
+            ownedTools = if (isGuest) emptySet() else data.ownedTools.toSet(),
             selectedTab = tab,
             showPublic = public,
+            isGuest = isGuest,
+            email = (session as? Session.User)?.email.orEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountUiState())
 
@@ -93,11 +103,13 @@ class AccountViewModel(
 
     fun deleteRecipe(recipeId: String) = repository.deleteMyRecipe(recipeId)
 
+    fun signOut() = authRepository.signOut()
+
     companion object {
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as DapurWawaApp
-                AccountViewModel(app.container.accountRepository)
+                AccountViewModel(app.container.accountRepository, app.container.authRepository)
             }
         }
     }

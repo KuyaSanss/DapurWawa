@@ -1,5 +1,6 @@
 package com.gavin.dapurwawa.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Blender
@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
@@ -46,7 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.gavin.dapurwawa.data.model.CookingTools
+import com.gavin.dapurwawa.ui.discover.DiscoverColors
 import com.gavin.dapurwawa.ui.theme.DapurColors
+
+// Komponen bersama, memakai palet yang sama dengan halaman Discover.
 
 fun toolIcon(tool: String): ImageVector = when (tool) {
     CookingTools.KOMPOR -> Icons.Rounded.LocalFireDepartment
@@ -59,8 +61,8 @@ fun toolIcon(tool: String): ImageVector = when (tool) {
 }
 
 fun Modifier.dashedBorder(
-    color: Color = DapurColors.Secondary,
-    cornerRadius: Dp = 20.dp,
+    color: Color = DiscoverColors.Line,
+    cornerRadius: Dp = 16.dp,
     strokeWidth: Dp = 1.5.dp,
 ): Modifier = drawBehind {
     drawRoundRect(
@@ -83,69 +85,59 @@ fun RecipeImage(
         model = url,
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
-        modifier = modifier.background(DapurColors.SurfaceLight),
+        modifier = modifier.background(DiscoverColors.Placeholder),
         loading = {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = DapurColors.PrimaryDark,
+                    color = DiscoverColors.Accent,
                     strokeWidth = 2.dp,
                 )
             }
         },
         error = {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Restaurant, contentDescription = null, tint = DapurColors.PrimaryDark)
+                Icon(Icons.Rounded.Restaurant, contentDescription = null, tint = DiscoverColors.InkMuted)
             }
         },
     )
 }
 
+/** Keadaan kosong bergaya Discover: teks di tengah, tanpa kotak berwarna. */
 @Composable
 fun EmptyStateCard(
-    icon: ImageVector,
     title: String,
     message: String,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .dashedBorder()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White.copy(alpha = 0.55f))
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .padding(horizontal = 32.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(DapurColors.SurfaceLight),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = DapurColors.PrimaryDark, modifier = Modifier.size(36.dp))
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = DiscoverColors.InkMuted, modifier = Modifier.size(32.dp))
         }
-        Spacer(Modifier.height(16.dp))
         Text(
             text = title,
-            color = DapurColors.TextPrimary,
+            color = DiscoverColors.Ink,
             fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(6.dp))
         Text(
             text = message,
-            color = DapurColors.TextSecondary,
+            color = DiscoverColors.InkMuted,
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.height(16.dp))
-            PillButton(text = actionLabel, onClick = onAction)
+            PillButton(text = actionLabel, onClick = onAction, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -157,29 +149,32 @@ fun PillButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
-    containerColor: Color = DapurColors.Primary,
-    contentColor: Color = DapurColors.TextPrimary,
+    containerColor: Color = DapurColors.Action, // warna tombol aksi utama
+    contentColor: Color = DapurColors.OnAction,
+    outlined: Boolean = false,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        shape = CircleShape,
+        shape = RoundedCornerShape(12.dp),
+        border = if (outlined) BorderStroke(1.dp, DiscoverColors.Line) else null,
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
-            disabledContainerColor = DapurColors.SurfaceLight,
-            disabledContentColor = DapurColors.TextSecondary,
+            disabledContainerColor = DiscoverColors.Placeholder,
+            disabledContentColor = DiscoverColors.InkMuted,
         ),
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, fontWeight = FontWeight.Bold)
+        Text(text, fontWeight = FontWeight.SemiBold)
     }
 }
 
+/** Judul bagian, sama dengan label bagian di Discover. */
 @Composable
 fun SectionTitle(
     title: String,
@@ -188,12 +183,12 @@ fun SectionTitle(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(title, color = DapurColors.TextPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+        Text(title, color = DiscoverColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         if (trailing != null) {
-            Text(trailing, color = DapurColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(trailing, color = DiscoverColors.InkMuted, fontSize = 12.sp)
         }
     }
 }
@@ -205,8 +200,8 @@ fun LoadingState(message: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(color = DapurColors.PrimaryDark)
+        CircularProgressIndicator(color = DiscoverColors.Accent)
         Spacer(Modifier.height(16.dp))
-        Text(message, color = DapurColors.TextSecondary, fontSize = 13.sp)
+        Text(message, color = DiscoverColors.InkMuted, fontSize = 13.sp)
     }
 }

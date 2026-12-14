@@ -2,14 +2,22 @@ package com.gavin.dapurwawa.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
+/**
+ * Palet aplikasi, disamakan dengan palet halaman Discover (DiscoverColors):
+ * latar netral hangat, kartu putih, garis tipis, aksen terracotta.
+ * Tombol aksi utama (Save, Sign in, Upload, dll.) memakai warna [Action] (teks: [OnAction])
+ */
 object DapurColors {
-    val Background = Color(0xFFEEF1FF)
-    val SurfaceLight = Color(0xFFD2DAFF)
-    val Secondary = Color(0xFFAAC4FF)
-    val Primary = Color(0xFFB1B2FF)
-    val PrimaryDark = Color(0xFF7C7EE6)
+    val Background = Color(0xFFF7F6F2)
+    val SurfaceLight = Color(0xFFECE9E2)
+    val Secondary = Color(0xFFE5E2DA)
+    val Primary = Color(0xFFC27A62)
+    val PrimaryDark = Color(0xFFC27A62)
+    val PrimarySoft = Color(0xFFF6E9E3)
+    val Action = Color(0xFFC27A62)
+    val OnAction = Color.White
     val Card = Color(0xFFFFFFFF)
-    val TextPrimary = Color(0xFF2B2D42)
-    val TextSecondary = Color(0xFF6B6F8A)
-    val Danger = Color(0xFFD64545)
+    val TextPrimary = Color(0xFF1E1D24)
+    val TextSecondary = Color(0xFF6E6C78)
+    val Danger = Color(0xFFA8532E)
 }

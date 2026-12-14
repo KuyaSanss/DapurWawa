@@ -23,24 +23,42 @@ data class AccountData(
     val myRecipes: List<Recipe> = emptyList(),
 )
 
+/**
+ * Data Account (profil, favorit, alat, resep upload) milik user yang sedang login.
+ * Tiap user punya data sendiri. Saat guest / belum login, [userId] null dan data
+ * tidak disimpan ke HP.
+ */
 class AccountRepository(private val prefs: SharedPreferences) {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val _data = MutableStateFlow(load())
+    private var userId: String? = null
+
+    private val _data = MutableStateFlow(AccountData())
     val data: StateFlow<AccountData> = _data.asStateFlow()
 
     private val _recipeSaved = MutableSharedFlow<Recipe>(extraBufferCapacity = 1)
     val recipeSaved: SharedFlow<Recipe> = _recipeSaved.asSharedFlow()
 
-    private fun load(): AccountData =
-        prefs.getString(KEY, null)
+    /** Dipanggil AuthRepository saat user login / logout / masuk sebagai guest. */
+    fun switchUser(newUserId: String?) {
+        userId = newUserId
+        _data.value = load()
+    }
+
+    private fun key(id: String) = "${KEY}_$id"
+
+    private fun load(): AccountData {
+        val id = userId ?: return AccountData()
+        return prefs.getString(key(id), null)
             ?.let { runCatching { json.decodeFromString<AccountData>(it) }.getOrNull() }
             ?: AccountData()
+    }
 
     private fun update(transform: (AccountData) -> AccountData) {
+        val id = userId ?: return // guest tidak bisa menyimpan apa-apa
         val newData = _data.updateAndGet(transform)
-        prefs.edit { putString(KEY, json.encodeToString(newData)) }
+        prefs.edit { putString(key(id), json.encodeToString(newData)) }
     }
 
     fun updateProfile(name: String, bio: String) = update {

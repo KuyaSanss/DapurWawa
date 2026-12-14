@@ -34,7 +34,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.gavin.dapurwawa.DapurWawaApp
+import com.gavin.dapurwawa.data.repository.Session
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,13 +73,39 @@ private val SavedRed = Color(0xFFD64545)
 @Composable
 fun RecipeDetailScreen(
     onBack: () -> Unit,
+    onSignIn: () -> Unit,
     viewModel: RecipeDetailViewModel = viewModel(factory = RecipeDetailViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Guest tidak bisa menyimpan favorit: tombol simpan menampilkan ajakan login
+    val app = LocalContext.current.applicationContext as DapurWawaApp
+    val session by app.container.authRepository.session.collectAsStateWithLifecycle()
+    var showSignInPrompt by rememberSaveable { mutableStateOf(false) }
+
+    if (showSignInPrompt) {
+        AlertDialog(
+            onDismissRequest = { showSignInPrompt = false },
+            containerColor = DiscoverColors.Surface,
+            title = { Text("Sign in to save recipes", fontWeight = FontWeight.Bold, color = DiscoverColors.Ink) },
+            text = { Text("Guests can browse recipes, but saving favorites needs an account.", color = DiscoverColors.InkMuted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSignInPrompt = false
+                    onSignIn()
+                }) { Text("Sign in", color = DiscoverColors.Accent, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSignInPrompt = false }) { Text("Not now", color = DiscoverColors.InkMuted) }
+            },
+        )
+    }
+
     RecipeDetailContent(
         state = state,
         onBack = onBack,
-        onToggleSaved = viewModel::toggleSaved,
+        onToggleSaved = {
+            if (session is Session.User) viewModel.toggleSaved() else showSignInPrompt = true
+        },
         onSelectTab = viewModel::selectTab,
         onToggleIngredient = viewModel::toggleIngredient,
         onRetry = viewModel::loadRecipe,

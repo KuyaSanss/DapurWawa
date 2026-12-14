@@ -1,6 +1,5 @@
 package com.gavin.dapurwawa.ui.account
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,39 +8,39 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -54,10 +53,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,90 +65,169 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gavin.dapurwawa.data.model.Recipe
 import com.gavin.dapurwawa.data.model.UserProfile
+import com.gavin.dapurwawa.ui.components.PillButton
 import com.gavin.dapurwawa.ui.components.RecipeImage
 import com.gavin.dapurwawa.ui.components.toolIcon
+import com.gavin.dapurwawa.ui.discover.DiscoverColors
 import com.gavin.dapurwawa.ui.theme.DapurColors
 
+// Semua komponen Account memakai palet & bentuk yang sama dengan halaman Discover
+// (latar netral hangat, kartu putih dengan garis tipis, aksen terracotta).
+// Tombol aksi utama memakai DapurColors.Action.
+
+private val CardShape = RoundedCornerShape(16.dp)
+private val ChipShape = RoundedCornerShape(10.dp)
+
 @Composable
-fun ProfileAvatar(initials: String, modifier: Modifier = Modifier, size: Int = 68) {
+fun ProfileAvatar(initials: String, modifier: Modifier = Modifier, size: Int = 64) {
     Box(
         modifier = modifier
             .size(size.dp)
-            .shadow(6.dp, RoundedCornerShape(22.dp))
-            .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(DapurColors.Secondary, DapurColors.Primary)))
-            .border(3.dp, Color.White, RoundedCornerShape(22.dp)),
+            .clip(CircleShape)
+            .background(DiscoverColors.AccentSoft),
         contentAlignment = Alignment.Center,
     ) {
-        Text(initials, color = DapurColors.TextPrimary, fontSize = (size / 3).sp, fontWeight = FontWeight.ExtraBold)
+        Text(
+            text = initials,
+            color = DiscoverColors.Accent,
+            fontSize = (size / 3).sp,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
 @Composable
 fun ProfileHeader(
     profile: UserProfile,
+    email: String,
+    isGuest: Boolean,
     favoriteCount: Int,
     uploadedCount: Int,
     toolCount: Int,
     onEditProfile: () -> Unit,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-            .background(DapurColors.SurfaceLight)
             .statusBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 22.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ProfileAvatar(profile.initials)
-            Spacer(Modifier.width(16.dp))
+            if (isGuest) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(DiscoverColors.Placeholder),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Person, contentDescription = null, tint = DiscoverColors.InkMuted, modifier = Modifier.size(32.dp))
+                }
+            } else {
+                ProfileAvatar(profile.initials)
+            }
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = profile.name,
-                    color = DapurColors.TextPrimary,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    color = DiscoverColors.Ink,
+                    fontSize = 24.sp,
+                    lineHeight = 30.sp,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = profile.bio,
-                    color = DapurColors.TextSecondary,
-                    fontSize = 13.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (profile.bio.isBlank() && !isGuest) {
+                    // Bio masih kosong: ajak user mengisi, ketuk untuk buka Edit profile
+                    Text(
+                        text = "+ Add a short bio",
+                        color = DiscoverColors.Accent,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(onClick = onEditProfile)
+                            .padding(vertical = 2.dp),
+                    )
+                } else {
+                    Text(
+                        text = profile.bio,
+                        color = DiscoverColors.InkMuted,
+                        fontSize = 14.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (email.isNotBlank()) {
+                    Text(
+                        text = email,
+                        color = DiscoverColors.InkMuted,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(18.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            StatItem(favoriteCount, "Disimpan", Modifier.weight(1f))
+        Spacer(Modifier.height(16.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(CardShape)
+                .background(DiscoverColors.Surface)
+                .border(1.dp, DiscoverColors.Line, CardShape)
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StatItem(favoriteCount, "Saved", Modifier.weight(1f))
             StatDivider()
-            StatItem(uploadedCount, "Diupload", Modifier.weight(1f))
+            StatItem(uploadedCount, "Uploaded", Modifier.weight(1f))
             StatDivider()
-            StatItem(toolCount, "Alat", Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            OutlinedButton(
-                onClick = onEditProfile,
-                shape = CircleShape,
-                border = BorderStroke(1.dp, DapurColors.PrimaryDark),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            ) {
-                Icon(Icons.Rounded.Edit, contentDescription = null, tint = DapurColors.TextPrimary, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Edit Profil", color = DapurColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            StatItem(toolCount, "Tools", Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlineAction("Edit profile", Icons.Rounded.Edit, DiscoverColors.Ink, onEditProfile, Modifier.weight(1f))
+            if (isGuest) {
+                OutlineAction("Sign in", Icons.AutoMirrored.Rounded.Login, DiscoverColors.Accent, onSignIn, Modifier.weight(1f))
+            } else {
+                OutlineAction("Sign out", Icons.AutoMirrored.Rounded.Logout, DiscoverColors.Missing, onSignOut, Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
+private fun OutlineAction(
+    text: String,
+    icon: ImageVector,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(ChipShape)
+            .border(1.dp, DiscoverColors.Line, ChipShape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
 private fun StatItem(value: Int, label: String, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value.toString(), color = DapurColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-        Text(label, color = DapurColors.TextSecondary, fontSize = 11.sp)
+        Text(value.toString(), color = DiscoverColors.Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = DiscoverColors.InkMuted, fontSize = 12.sp)
     }
 }
 
@@ -157,124 +236,96 @@ private fun StatDivider() {
     Box(
         Modifier
             .width(1.dp)
-            .height(32.dp)
-            .background(DapurColors.Secondary),
+            .height(28.dp)
+            .background(DiscoverColors.Line),
     )
 }
 
+/** Tab dengan garis aksen pendek, sama seperti tab kategori di Discover. */
 @Composable
 fun AccountTabs(
     selected: AccountTab,
     onSelect: (AccountTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth()) {
-        AccountTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onSelect(tab) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Row(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+    Column(modifier.background(DiscoverColors.Background)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            AccountTab.entries.forEach { tab ->
+                val isSelected = tab == selected
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelect(tab) }
+                        .padding(top = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(
-                        imageVector = when (tab) {
-                            AccountTab.FAVORITES -> if (isSelected) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder
-                            AccountTab.MY_RECIPES -> Icons.Rounded.MenuBook
-                            AccountTab.TOOLS -> toolIcon("")
-                        },
-                        contentDescription = null,
-                        tint = if (isSelected) DapurColors.PrimaryDark else DapurColors.TextSecondary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = tab.label,
-                        color = if (isSelected) DapurColors.TextPrimary else DapurColors.TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isSelected) DiscoverColors.Ink else DiscoverColors.InkMuted,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .width(24.dp)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                            .background(if (isSelected) DiscoverColors.Accent else Color.Transparent),
                     )
                 }
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(if (isSelected) 3.dp else 1.dp)
-                        .clip(CircleShape)
-                        .background(if (isSelected) DapurColors.PrimaryDark else DapurColors.Secondary.copy(alpha = 0.6f)),
-                )
             }
         }
+        HorizontalDivider(thickness = 1.dp, color = DiscoverColors.Line)
     }
 }
 
+/** Pilihan Publik / Privat, gayanya sama dengan chip bahan di Discover. */
 @Composable
-fun VisibilitySegmentedControl(
+fun VisibilityFilter(
     showPublic: Boolean,
     publicCount: Int,
     privateCount: Int,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(DapurColors.SurfaceLight)
-            .padding(4.dp),
-    ) {
-        SegmentItem("Publik ($publicCount)", showPublic, Modifier.weight(1f)) { onChange(true) }
-        SegmentItem("Privat ($privateCount)", !showPublic, Modifier.weight(1f)) { onChange(false) }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterPill("Public ($publicCount)", selected = showPublic) { onChange(true) }
+        FilterPill("Private ($privateCount)", selected = !showPublic) { onChange(false) }
     }
 }
 
 @Composable
-private fun SegmentItem(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .then(if (selected) Modifier.shadow(3.dp, CircleShape) else Modifier)
-            .clip(CircleShape)
-            .background(if (selected) Color.White else Color.Transparent)
+private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text = label,
+        fontSize = 13.sp,
+        color = if (selected) Color.White else DiscoverColors.Ink,
+        modifier = Modifier
+            .clip(ChipShape)
+            .background(if (selected) DiscoverColors.Ink else DiscoverColors.Surface)
+            .border(1.dp, if (selected) DiscoverColors.Ink else DiscoverColors.Line, ChipShape)
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = DapurColors.TextPrimary,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-        )
-    }
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
 }
 
 @Composable
-fun FavoriteRecipeCard(
+fun FavoriteRecipeRow(
     recipe: Recipe,
     onClick: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    RecipeGridCard(
-        recipe = recipe,
-        onClick = onClick,
-        modifier = modifier,
-        topEnd = {
-            CardIconButton(
-                icon = Icons.Rounded.Favorite,
-                contentDescription = "Hapus dari favorit",
-                tint = DapurColors.Danger,
-                onClick = onRemove,
-            )
-        },
-    )
+    AccountRecipeRow(recipe = recipe, onClick = onClick, modifier = modifier) {
+        IconButton(onClick = onRemove) {
+            Icon(Icons.Rounded.Favorite, contentDescription = "Remove from favorites", tint = DiscoverColors.Accent)
+        }
+    }
 }
 
 @Composable
-fun MyRecipeCard(
+fun MyRecipeRow(
     recipe: Recipe,
     onClick: () -> Unit,
     onEdit: () -> Unit,
@@ -283,155 +334,117 @@ fun MyRecipeCard(
     modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    RecipeGridCard(
+    AccountRecipeRow(
         recipe = recipe,
         onClick = onClick,
         modifier = modifier,
-        topStart = { VisibilityBadge(recipe.isPublic) },
-        topEnd = {
-            Box {
-                CardIconButton(
-                    icon = Icons.Rounded.MoreHoriz,
-                    contentDescription = "Menu resep",
-                    tint = DapurColors.TextPrimary,
-                    onClick = { menuOpen = true },
-                )
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                    containerColor = Color.White,
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Edit") },
-                        leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
-                        onClick = { menuOpen = false; onEdit() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(if (recipe.isPublic) "Ubah ke Privat" else "Ubah ke Publik") },
-                        leadingIcon = {
-                            Icon(if (recipe.isPublic) Icons.Rounded.Lock else Icons.Rounded.LockOpen, contentDescription = null)
-                        },
-                        onClick = { menuOpen = false; onToggleVisibility() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Hapus", color = DapurColors.Danger) },
-                        leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = DapurColors.Danger) },
-                        onClick = { menuOpen = false; onDelete() },
-                    )
-                }
+        label = if (recipe.isPublic) "Public" else "Private",
+    ) {
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = "Recipe menu", tint = DiscoverColors.InkMuted)
             }
-        },
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+                containerColor = DiscoverColors.Surface,
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                MenuItem("Edit", Icons.Rounded.Edit, DiscoverColors.Ink) { menuOpen = false; onEdit() }
+                MenuItem(
+                    if (recipe.isPublic) "Make private" else "Make public",
+                    if (recipe.isPublic) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                    DiscoverColors.Ink,
+                ) { menuOpen = false; onToggleVisibility() }
+                MenuItem("Delete", Icons.Rounded.Delete, DiscoverColors.Missing) { menuOpen = false; onDelete() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuItem(text: String, icon: ImageVector, color: Color, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(text, color = color, fontSize = 14.sp) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp)) },
+        onClick = onClick,
     )
 }
 
+/** Baris resep dengan gaya yang sama seperti RecipeRow di Discover, plus slot aksi di kanan. */
 @Composable
-private fun RecipeGridCard(
+private fun AccountRecipeRow(
     recipe: Recipe,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    topStart: (@Composable () -> Unit)? = null,
-    topEnd: (@Composable () -> Unit)? = null,
+    label: String? = null,
+    action: @Composable () -> Unit,
 ) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = DapurColors.Card),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(DiscoverColors.Surface)
+            .border(1.dp, DiscoverColors.Line, CardShape)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box {
-            RecipeImage(
-                url = recipe.imageUrl,
-                contentDescription = recipe.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1.1f),
-            )
-            if (topStart != null) Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { topStart() }
-            if (topEnd != null) Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { topEnd() }
-        }
-        Column(Modifier.padding(12.dp)) {
+        RecipeImage(
+            url = recipe.imageUrl,
+            contentDescription = recipe.name,
+            modifier = Modifier
+                .size(92.dp)
+                .clip(RoundedCornerShape(12.dp)),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val origin = listOfNotNull(
+                label,
+                recipe.area.takeIf { it.isNotBlank() },
+                recipe.category.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            if (origin.isNotEmpty()) {
+                Text(
+                    text = origin.uppercase(),
+                    fontSize = 10.sp,
+                    letterSpacing = 0.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DiscoverColors.InkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 text = recipe.name,
-                color = DapurColors.TextPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = DiscoverColors.Ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                lineHeight = 18.sp,
             )
-            val meta = listOfNotNull(
-                recipe.category.takeIf { it.isNotBlank() },
-                recipe.area.takeIf { it.isNotBlank() },
-            ).joinToString(" • ")
-            if (meta.isNotEmpty()) {
-                Text(meta, color = DapurColors.TextSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val details = buildList {
+                recipe.cookTimeMinutes?.let { add("$it min") }
+                if (recipe.ingredients.isNotEmpty()) add("${recipe.ingredients.size} ingredients")
+                if (recipe.tools.isNotEmpty()) add(recipe.tools.joinToString())
             }
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                recipe.tools.take(3).forEach { tool ->
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(DapurColors.Background),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(toolIcon(tool), contentDescription = tool, tint = DapurColors.PrimaryDark, modifier = Modifier.size(14.dp))
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                recipe.cookTimeMinutes?.let {
-                    Icon(Icons.Rounded.Timer, contentDescription = null, tint = DapurColors.TextSecondary, modifier = Modifier.size(13.dp))
-                    Text(" $it mnt", color = DapurColors.TextSecondary, fontSize = 11.sp)
-                }
+            if (details.isNotEmpty()) {
+                Text(
+                    text = details.joinToString("  ·  "),
+                    fontSize = 12.sp,
+                    color = DiscoverColors.InkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
+        action()
     }
 }
 
+/** Chip alat masak, gayanya sama dengan pilihan "Tools you have" di Discover. */
 @Composable
-private fun CardIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    tint: Color,
-    onClick: () -> Unit,
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.9f)),
-    ) {
-        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(18.dp))
-    }
-}
-
-@Composable
-private fun VisibilityBadge(isPublic: Boolean) {
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(if (isPublic) DapurColors.Secondary else DapurColors.TextPrimary)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val color = if (isPublic) DapurColors.TextPrimary else Color.White
-        Icon(
-            imageVector = if (isPublic) Icons.Rounded.Public else Icons.Rounded.Lock,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(12.dp),
-        )
-        Spacer(Modifier.width(4.dp))
-        Text(if (isPublic) "Publik" else "Privat", color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-fun ToolCard(
+fun ToolChip(
     tool: String,
     owned: Boolean,
     isCustom: Boolean,
@@ -439,50 +452,44 @@ fun ToolCard(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        onClick = onToggle,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = if (owned) DapurColors.Primary.copy(alpha = 0.35f) else DapurColors.Card),
-        border = BorderStroke(1.5.dp, if (owned) DapurColors.PrimaryDark else DapurColors.SurfaceLight),
+    Row(
+        modifier = modifier
+            .clip(ChipShape)
+            .background(if (owned) DiscoverColors.AccentSoft else DiscoverColors.Surface)
+            .border(1.dp, if (owned) DiscoverColors.Accent else DiscoverColors.Line, ChipShape)
+            .clickable(onClick = onToggle)
+            .padding(start = 12.dp, end = if (isCustom) 4.dp else 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (owned) Color.White else DapurColors.Background),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(toolIcon(tool), contentDescription = null, tint = DapurColors.PrimaryDark)
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(tool, color = DapurColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    text = if (owned) "Sudah punya" else "Belum punya",
-                    color = if (owned) DapurColors.PrimaryDark else DapurColors.TextSecondary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            Row(Modifier.align(Alignment.TopEnd).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (isCustom) {
-                    IconButton(onClick = onRemove, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Hapus alat", tint = DapurColors.TextSecondary, modifier = Modifier.size(16.dp))
-                    }
-                }
-                Icon(
-                    imageVector = if (owned) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                    contentDescription = null,
-                    tint = if (owned) DapurColors.PrimaryDark else DapurColors.Secondary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+        Icon(
+            imageVector = if (owned) Icons.Rounded.Check else toolIcon(tool),
+            contentDescription = null,
+            tint = if (owned) DiscoverColors.Accent else DiscoverColors.InkMuted,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = tool,
+            fontSize = 13.sp,
+            fontWeight = if (owned) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (owned) DiscoverColors.Accent else DiscoverColors.Ink,
+        )
+        if (isCustom) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = "Remove $tool",
+                tint = DiscoverColors.InkMuted,
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onRemove)
+                    .padding(4.dp),
+            )
         }
     }
 }
 
+/** Kolom tambah alat, gayanya sama dengan search bar di Discover. */
 @Composable
 fun AddToolField(
     onAdd: (String) -> Boolean,
@@ -491,6 +498,7 @@ fun AddToolField(
     var text by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val focusManager = LocalFocusManager.current
+    val shape = RoundedCornerShape(14.dp)
 
     fun submit() {
         if (text.isBlank()) return
@@ -499,43 +507,91 @@ fun AddToolField(
             error = null
             focusManager.clearFocus()
         } else {
-            error = "Alat \"${text.trim()}\" sudah ada."
+            error = "\"${text.trim()}\" is already in your list."
         }
     }
 
     Column(modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(24); error = null },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Tambah alat lain, mis. Air fryer", fontSize = 13.sp) },
-                singleLine = true,
-                shape = CircleShape,
-                isError = error != null,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedBorderColor = DapurColors.PrimaryDark,
-                    unfocusedBorderColor = DapurColors.SurfaceLight,
-                ),
-            )
-            Spacer(Modifier.width(8.dp))
-            IconButton(
-                onClick = { submit() },
-                enabled = text.isNotBlank(),
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(if (text.isNotBlank()) DapurColors.Primary else DapurColors.SurfaceLight),
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Tambah alat", tint = DapurColors.TextPrimary)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(shape)
+                .background(DiscoverColors.Surface)
+                .border(1.dp, if (error != null) DiscoverColors.Missing else DiscoverColors.Line, shape)
+                .padding(start = 14.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (text.isEmpty()) {
+                    Text("e.g. Air fryer", fontSize = 15.sp, color = DiscoverColors.InkMuted)
+                }
+                BasicTextField(
+                    value = text,
+                    onValueChange = { text = it.take(24); error = null },
+                    singleLine = true,
+                    textStyle = TextStyle(fontSize = 15.sp, color = DiscoverColors.Ink),
+                    cursorBrush = SolidColor(DiscoverColors.Accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
+            Text(
+                text = "Add",
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (text.isNotBlank()) DapurColors.OnAction else DiscoverColors.InkMuted,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (text.isNotBlank()) DapurColors.Action else DiscoverColors.Placeholder)
+                    .clickable(enabled = text.isNotBlank()) { submit() }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
         }
         if (error != null) {
-            Text(error!!, color = DapurColors.Danger, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp, top = 4.dp))
+            Text(error!!, color = DiscoverColors.Missing, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
         }
     }
 }
+
+@Composable
+fun AccountTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    supporting: String,
+    isError: Boolean = false,
+    singleLine: Boolean = true,
+    placeholder: String? = null,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it, color = DiscoverColors.InkMuted) } },
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 2,
+        isError = isError,
+        supportingText = { Text(supporting) },
+        shape = RoundedCornerShape(14.dp),
+        colors = accountFieldColors(),
+    )
+}
+
+@Composable
+fun accountFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = DiscoverColors.Surface,
+    unfocusedContainerColor = DiscoverColors.Surface,
+    focusedBorderColor = DiscoverColors.Accent,
+    unfocusedBorderColor = DiscoverColors.Line,
+    focusedLabelColor = DiscoverColors.Accent,
+    unfocusedLabelColor = DiscoverColors.InkMuted,
+    focusedTextColor = DiscoverColors.Ink,
+    unfocusedTextColor = DiscoverColors.Ink,
+    cursorColor = DiscoverColors.Accent,
+    errorBorderColor = DiscoverColors.Missing,
+    errorLabelColor = DiscoverColors.Missing,
+    errorSupportingTextColor = DiscoverColors.Missing,
+)

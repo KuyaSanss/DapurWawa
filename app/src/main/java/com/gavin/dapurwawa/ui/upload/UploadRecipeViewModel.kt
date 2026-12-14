@@ -130,7 +130,7 @@ class UploadRecipeViewModel(
             }
             _form.update {
                 if (saved != null) it.copy(imageUri = saved, isImageLoading = false, error = null)
-                else it.copy(isImageLoading = false, error = "Foto gagal dimuat, coba pilih foto lain.")
+                else it.copy(isImageLoading = false, error = "Couldn't load the photo. Try another one.")
             }
         }
     }
@@ -146,11 +146,11 @@ class UploadRecipeViewModel(
         val video = state.videoUrl.takeIf { it.isNotBlank() }
 
         val error = when {
-            state.name.isBlank() -> "Nama resep wajib diisi."
-            ingredients.isEmpty() -> "Tambahkan minimal 1 bahan."
-            steps.isEmpty() -> "Tambahkan minimal 1 langkah memasak."
-            state.tools.isEmpty() -> "Pilih minimal 1 alat masak."
-            video != null && !video.startsWith("http") -> "Link video harus diawali http:// atau https://"
+            state.name.isBlank() -> "Please enter a recipe name."
+            ingredients.isEmpty() -> "Add at least 1 ingredient."
+            steps.isEmpty() -> "Add at least 1 step."
+            state.tools.isEmpty() -> "Pick at least 1 cooking tool."
+            video != null && !video.startsWith("http") -> "The video link must start with http:// or https://"
             else -> null
         }
         if (error != null) {
@@ -164,7 +164,7 @@ class UploadRecipeViewModel(
                 name = state.name.trim(),
                 imageUrl = state.imageUri,
                 category = state.category,
-                area = "Komunitas",
+                area = "Community",
                 cookTimeMinutes = state.cookTime.toIntOrNull(),
                 servings = state.servings.toIntOrNull(),
                 ingredients = ingredients,

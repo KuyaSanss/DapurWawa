@@ -73,7 +73,7 @@ import com.gavin.dapurwawa.ui.components.PillButton
 import com.gavin.dapurwawa.ui.components.RecipeImage
 import com.gavin.dapurwawa.ui.components.dashedBorder
 import com.gavin.dapurwawa.ui.components.toolIcon
-import com.gavin.dapurwawa.ui.theme.DapurColors
+import com.gavin.dapurwawa.ui.discover.DiscoverColors
 
 @Composable
 fun UploadRecipeScreen(
@@ -87,8 +87,8 @@ fun UploadRecipeScreen(
     }
 
     Scaffold(
-        containerColor = DapurColors.Background,
-        topBar = { UploadTopBar(title = if (form.isEditing) "Edit Resep" else "Upload Resep", onBack = onBack) },
+        containerColor = DiscoverColors.Background,
+        topBar = { UploadTopBar(title = if (form.isEditing) "Edit recipe" else "Upload recipe", onBack = onBack) },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -107,50 +107,50 @@ fun UploadRecipeScreen(
                 )
             }
             item(key = "name") {
-                FormLabel("Nama resep")
-                FormField(form.name, viewModel::onNameChange, "Contoh: Nasi Telur Kecap")
+                FormLabel("Recipe name")
+                FormField(form.name, viewModel::onNameChange, "e.g. Soy sauce egg rice")
             }
             item(key = "category-time") {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
-                        FormLabel("Kategori")
+                        FormLabel("Category")
                         CategoryDropdown(form.category, viewModel::onCategoryChange)
                     }
                     Column(Modifier.weight(1f)) {
-                        FormLabel("Waktu masak")
-                        FormField(form.cookTime, viewModel::onCookTimeChange, "20", suffix = "menit", keyboardType = KeyboardType.Number)
+                        FormLabel("Cooking time")
+                        FormField(form.cookTime, viewModel::onCookTimeChange, "20", suffix = "min", keyboardType = KeyboardType.Number)
                     }
                 }
             }
             item(key = "servings") {
-                FormLabel("Porsi")
-                FormField(form.servings, viewModel::onServingsChange, "2", suffix = "porsi", keyboardType = KeyboardType.Number)
+                FormLabel("Servings")
+                FormField(form.servings, viewModel::onServingsChange, "2", suffix = "servings", keyboardType = KeyboardType.Number)
             }
             ingredientRows(form, viewModel)
             stepRows(form, viewModel)
             item(key = "tools") {
-                FormLabel("Alat masak")
+                FormLabel("Cooking tools")
                 ToolChips(form.tools, viewModel::onToolToggle)
             }
             item(key = "video") {
-                FormLabel("Link video (opsional)")
+                FormLabel("Video link (optional)")
                 FormField(form.videoUrl, viewModel::onVideoUrlChange, "https://youtube.com/...", keyboardType = KeyboardType.Uri)
             }
             item(key = "visibility") {
-                FormLabel("Siapa yang bisa melihat?")
+                FormLabel("Who can see it?")
                 VisibilityOption(
                     selected = form.isPublic,
                     icon = Icons.Rounded.Public,
-                    title = "Publik",
-                    helper = "Tampil di Discover, bisa dilihat anak kos lain.",
+                    title = "Public",
+                    helper = "Shown in Discover for other students to see.",
                     onClick = { viewModel.onVisibilityChange(true) },
                 )
                 Spacer(Modifier.height(8.dp))
                 VisibilityOption(
                     selected = !form.isPublic,
                     icon = Icons.Rounded.Lock,
-                    title = "Privat",
-                    helper = "Hanya untukmu, tersimpan di Resep Saya.",
+                    title = "Private",
+                    helper = "Only for you, kept in My Recipes.",
                     onClick = { viewModel.onVisibilityChange(false) },
                 )
             }
@@ -159,7 +159,7 @@ fun UploadRecipeScreen(
                     form.error?.let {
                         Text(
                             text = it,
-                            color = DapurColors.Danger,
+                            color = DiscoverColors.Missing,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center,
@@ -169,7 +169,7 @@ fun UploadRecipeScreen(
                         )
                     }
                     PillButton(
-                        text = if (form.isEditing) "Simpan Perubahan" else "Simpan Resep",
+                        text = if (form.isEditing) "Save changes" else "Save recipe",
                         onClick = { if (viewModel.save()) onSaved() },
                         icon = Icons.Rounded.Check,
                         modifier = Modifier
@@ -196,15 +196,16 @@ private fun UploadTopBar(title: String, onBack: () -> Unit) {
                 .align(Alignment.CenterStart)
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(DapurColors.SurfaceLight),
+                .background(DiscoverColors.Surface)
+                .border(1.dp, DiscoverColors.Line, CircleShape),
         ) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali", tint = DapurColors.TextPrimary)
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = DiscoverColors.Ink)
         }
         Text(
             text = title,
-            color = DapurColors.TextPrimary,
+            color = DiscoverColors.Ink,
             fontSize = 20.sp,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.Center),
         )
     }
@@ -216,16 +217,16 @@ private fun PhotoPicker(imageUri: String?, isLoading: Boolean, onPick: () -> Uni
         modifier = Modifier
             .fillMaxWidth()
             .height(180.dp)
-            .dashedBorder(DapurColors.PrimaryDark.copy(alpha = 0.5f))
+            .dashedBorder(DiscoverColors.Line)
             .clip(RoundedCornerShape(20.dp))
-            .background(DapurColors.SurfaceLight.copy(alpha = 0.6f))
+            .background(DiscoverColors.Surface)
             .clickable(onClick = onPick),
         contentAlignment = Alignment.Center,
     ) {
         when {
-            isLoading -> CircularProgressIndicator(color = DapurColors.PrimaryDark)
+            isLoading -> CircularProgressIndicator(color = DiscoverColors.Accent)
             imageUri != null -> {
-                RecipeImage(url = imageUri, contentDescription = "Foto resep", modifier = Modifier.fillMaxSize())
+                RecipeImage(url = imageUri, contentDescription = "Recipe photo", modifier = Modifier.fillMaxSize())
                 IconButton(
                     onClick = onRemove,
                     modifier = Modifier
@@ -235,10 +236,10 @@ private fun PhotoPicker(imageUri: String?, isLoading: Boolean, onPick: () -> Uni
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.9f)),
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Hapus foto", tint = DapurColors.TextPrimary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Close, contentDescription = "Remove photo", tint = DiscoverColors.Ink, modifier = Modifier.size(18.dp))
                 }
                 Text(
-                    text = "Ketuk untuk ganti foto",
+                    text = "Tap to change photo",
                     color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -251,10 +252,10 @@ private fun PhotoPicker(imageUri: String?, isLoading: Boolean, onPick: () -> Uni
                 )
             }
             else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = DapurColors.PrimaryDark, modifier = Modifier.size(32.dp))
+                Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = DiscoverColors.Accent, modifier = Modifier.size(32.dp))
                 Spacer(Modifier.height(8.dp))
-                Text("Tambah foto", color = DapurColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-                Text("JPG atau PNG dari galeri", color = DapurColors.TextSecondary, fontSize = 11.sp)
+                Text("Add a photo", color = DiscoverColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("JPG or PNG from your gallery", color = DiscoverColors.InkMuted, fontSize = 11.sp)
             }
         }
     }
@@ -264,22 +265,22 @@ private fun PhotoPicker(imageUri: String?, isLoading: Boolean, onPick: () -> Uni
 private fun FormLabel(text: String) {
     Text(
         text = text,
-        color = DapurColors.TextPrimary,
+        color = DiscoverColors.Ink,
         fontSize = 14.sp,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(bottom = 6.dp),
     )
 }
 
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = Color.White,
-    unfocusedContainerColor = Color.White,
-    focusedBorderColor = DapurColors.PrimaryDark,
-    unfocusedBorderColor = DapurColors.SurfaceLight,
-    focusedTextColor = DapurColors.TextPrimary,
-    unfocusedTextColor = DapurColors.TextPrimary,
-    cursorColor = DapurColors.PrimaryDark,
+    focusedContainerColor = DiscoverColors.Surface,
+    unfocusedContainerColor = DiscoverColors.Surface,
+    focusedBorderColor = DiscoverColors.Accent,
+    unfocusedBorderColor = DiscoverColors.Line,
+    focusedTextColor = DiscoverColors.Ink,
+    unfocusedTextColor = DiscoverColors.Ink,
+    cursorColor = DiscoverColors.Accent,
 )
 
 @Composable
@@ -296,8 +297,8 @@ private fun FormField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        placeholder = { Text(placeholder, color = DapurColors.TextSecondary.copy(alpha = 0.7f), fontSize = 14.sp) },
-        suffix = suffix?.let { { Text(it, color = DapurColors.TextSecondary, fontSize = 13.sp) } },
+        placeholder = { Text(placeholder, color = DiscoverColors.InkMuted, fontSize = 14.sp) },
+        suffix = suffix?.let { { Text(it, color = DiscoverColors.InkMuted, fontSize = 13.sp) } },
         singleLine = singleLine,
         minLines = if (singleLine) 1 else 2,
         shape = RoundedCornerShape(16.dp),
@@ -315,19 +316,19 @@ private fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
                 .fillMaxWidth()
                 .height(56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, DapurColors.SurfaceLight, RoundedCornerShape(16.dp))
+                .background(DiscoverColors.Surface)
+                .border(1.dp, DiscoverColors.Line, RoundedCornerShape(16.dp))
                 .clickable { expanded = true }
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(selected, color = DapurColors.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = DapurColors.TextPrimary)
+            Text(selected, color = DiscoverColors.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = DiscoverColors.Ink)
         }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = Color.White,
+            containerColor = DiscoverColors.Surface,
             shape = RoundedCornerShape(16.dp),
         ) {
             RecipeCategories.ALL.forEach { category ->
@@ -344,29 +345,29 @@ private fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
 }
 
 private fun LazyListScope.ingredientRows(form: UploadFormState, viewModel: UploadRecipeViewModel) {
-    item(key = "ingredients-label") { FormLabel("Bahan & takaran") }
+    item(key = "ingredients-label") { FormLabel("Ingredients & amounts") }
     itemsIndexed(form.ingredients, key = { _, it -> "ing-${it.key}" }) { _, ingredient ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FormField(
                 value = ingredient.name,
                 onValueChange = { viewModel.updateIngredient(ingredient.key, name = it.take(40)) },
-                placeholder = "Bahan",
+                placeholder = "Ingredient",
                 modifier = Modifier.weight(1.5f),
             )
             FormField(
                 value = ingredient.measure,
                 onValueChange = { viewModel.updateIngredient(ingredient.key, measure = it.take(20)) },
-                placeholder = "Takaran",
+                placeholder = "Amount",
                 modifier = Modifier.weight(1f),
             )
             RemoveButton(enabled = form.ingredients.size > 1) { viewModel.removeIngredient(ingredient.key) }
         }
     }
-    item(key = "ingredients-add") { AddRowButton("Tambah bahan", viewModel::addIngredient) }
+    item(key = "ingredients-add") { AddRowButton("Add ingredient", viewModel::addIngredient) }
 }
 
 private fun LazyListScope.stepRows(form: UploadFormState, viewModel: UploadRecipeViewModel) {
-    item(key = "steps-label") { FormLabel("Langkah memasak") }
+    item(key = "steps-label") { FormLabel("Steps") }
     itemsIndexed(form.steps, key = { _, it -> "step-${it.key}" }) { index, step ->
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
@@ -374,15 +375,15 @@ private fun LazyListScope.stepRows(form: UploadFormState, viewModel: UploadRecip
                     .padding(top = 12.dp)
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(DapurColors.Primary),
+                    .background(DiscoverColors.AccentSoft),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("${index + 1}", color = DapurColors.TextPrimary, fontWeight = FontWeight.ExtraBold)
+                Text("${index + 1}", color = DiscoverColors.Accent, fontWeight = FontWeight.SemiBold)
             }
             FormField(
                 value = step.text,
                 onValueChange = { viewModel.updateStep(step.key, it.take(300)) },
-                placeholder = "Tulis langkah ${index + 1}...",
+                placeholder = "Describe step ${index + 1}...",
                 singleLine = false,
                 modifier = Modifier.weight(1f),
             )
@@ -391,7 +392,7 @@ private fun LazyListScope.stepRows(form: UploadFormState, viewModel: UploadRecip
             }
         }
     }
-    item(key = "steps-add") { AddRowButton("Tambah langkah", viewModel::addStep) }
+    item(key = "steps-add") { AddRowButton("Add step", viewModel::addStep) }
 }
 
 @Composable
@@ -399,8 +400,8 @@ private fun RemoveButton(enabled: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
         Icon(
             Icons.Rounded.Close,
-            contentDescription = "Hapus baris",
-            tint = if (enabled) DapurColors.TextSecondary else DapurColors.SurfaceLight,
+            contentDescription = "Remove row",
+            tint = if (enabled) DiscoverColors.InkMuted else DiscoverColors.Line,
         )
     }
 }
@@ -410,17 +411,17 @@ private fun AddRowButton(text: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .dashedBorder(DapurColors.PrimaryDark.copy(alpha = 0.5f), cornerRadius = 16.dp)
+            .dashedBorder(DiscoverColors.Line, cornerRadius = 16.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(DapurColors.SurfaceLight.copy(alpha = 0.5f))
+            .background(DiscoverColors.Surface)
             .clickable(onClick = onClick)
             .padding(vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, tint = DapurColors.TextPrimary, modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.Add, contentDescription = null, tint = DiscoverColors.Ink, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(text, color = DapurColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = DiscoverColors.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -436,22 +437,28 @@ private fun ToolChips(selected: Set<String>, onToggle: (String) -> Unit) {
             FilterChip(
                 selected = isSelected,
                 onClick = { onToggle(tool) },
-                label = { Text(tool, fontWeight = FontWeight.SemiBold) },
-                leadingIcon = { Icon(toolIcon(tool), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                shape = CircleShape,
+                label = { Text(tool, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal) },
+                leadingIcon = {
+                    Icon(
+                        if (isSelected) Icons.Rounded.Check else toolIcon(tool),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                shape = RoundedCornerShape(10.dp),
                 colors = FilterChipDefaults.filterChipColors(
-                    containerColor = Color.White,
-                    labelColor = DapurColors.TextPrimary,
-                    iconColor = DapurColors.PrimaryDark,
-                    selectedContainerColor = DapurColors.Primary,
-                    selectedLabelColor = DapurColors.TextPrimary,
-                    selectedLeadingIconColor = DapurColors.TextPrimary,
+                    containerColor = DiscoverColors.Surface,
+                    labelColor = DiscoverColors.Ink,
+                    iconColor = DiscoverColors.InkMuted,
+                    selectedContainerColor = DiscoverColors.AccentSoft,
+                    selectedLabelColor = DiscoverColors.Accent,
+                    selectedLeadingIconColor = DiscoverColors.Accent,
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = isSelected,
-                    borderColor = DapurColors.SurfaceLight,
-                    selectedBorderColor = DapurColors.PrimaryDark,
+                    borderColor = DiscoverColors.Line,
+                    selectedBorderColor = DiscoverColors.Accent,
                 ),
             )
         }
@@ -469,23 +476,23 @@ private fun VisibilityOption(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) DapurColors.Primary.copy(alpha = 0.3f) else Color.White)
-            .border(1.5.dp, if (selected) DapurColors.PrimaryDark else DapurColors.SurfaceLight, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) DiscoverColors.AccentSoft else DiscoverColors.Surface)
+            .border(1.dp, if (selected) DiscoverColors.Accent else DiscoverColors.Line, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = DapurColors.PrimaryDark)
+        Icon(icon, contentDescription = null, tint = DiscoverColors.Accent)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = DapurColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-            Text(helper, color = DapurColors.TextSecondary, fontSize = 12.sp)
+            Text(title, color = DiscoverColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(helper, color = DiscoverColors.InkMuted, fontSize = 12.sp)
         }
         RadioButton(
             selected = selected,
             onClick = onClick,
-            colors = RadioButtonDefaults.colors(selectedColor = DapurColors.PrimaryDark, unselectedColor = DapurColors.Secondary),
+            colors = RadioButtonDefaults.colors(selectedColor = DiscoverColors.Accent, unselectedColor = DiscoverColors.InkMuted),
         )
     }
 }
