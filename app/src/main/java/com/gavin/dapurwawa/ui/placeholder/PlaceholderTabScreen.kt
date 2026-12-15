@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gavin.dapurwawa.ui.components.PillButton
 import com.gavin.dapurwawa.ui.theme.DapurColors
+import com.gavin.dapurwawa.ui.theme.DapurWawaTheme
+import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun PlaceholderTabScreen(
@@ -62,5 +64,18 @@ fun PlaceholderTabScreen(
         )
         Spacer(Modifier.height(20.dp))
         PillButton(text = "Buka resep acak", onClick = onOpenRandomRecipe, icon = Icons.Rounded.Shuffle)
+    }
+}
+
+@Preview(name = "Home (placeholder)", showBackground = true, heightDp = 800)
+@Composable
+private fun PlaceholderTabPreview() {
+    DapurWawaTheme {
+        PlaceholderTabScreen(
+            title = "Home",
+            owner = "Rafi",
+            description = "Ide Hari Ini, Resep Hemat, Masak Cepat, dan Terakhir Dilihat.",
+            onOpenRandomRecipe = {},
+        )
     }
 }
