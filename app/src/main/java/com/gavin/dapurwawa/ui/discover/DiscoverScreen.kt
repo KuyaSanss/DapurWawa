@@ -49,7 +49,7 @@ private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NE
 fun DiscoverScreen(
     onRecipeClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: DiscoverViewModel = viewModel(),
+    viewModel: DiscoverViewModel = viewModel(factory = DiscoverViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -267,7 +267,7 @@ private fun EmptyResult(toolsFilterActive: Boolean, onReset: () -> Unit) {
         )
         Text(
             text = if (toolsFilterActive) {
-                "Recipes from TheMealDB don't list their cooking tools, so only recipes that do are shown here."
+                "Recipes from TheMealDB don't list their cooking tools. Only your uploaded recipes that use these tools are shown here."
             } else {
                 "Try another keyword or remove some filters."
             },

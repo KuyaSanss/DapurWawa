@@ -1,8 +1,13 @@
 package com.gavin.dapurwawa.ui.discover
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.gavin.dapurwawa.DapurWawaApp
 import com.gavin.dapurwawa.data.model.Recipe
+import com.gavin.dapurwawa.data.repository.AccountRepository
 import com.gavin.dapurwawa.data.repository.DiscoverRepository
 import com.gavin.dapurwawa.data.repository.NetworkDiscoverRepository
 import com.gavin.dapurwawa.data.repository.PriceRepository
@@ -28,6 +33,9 @@ private val INGREDIENT_OPTIONS = listOf(
 class DiscoverViewModel(
     private val repository: DiscoverRepository = NetworkDiscoverRepository(),
     private val priceRepository: PriceRepository = PriceRepository(),
+    // Dipakai untuk mengambil resep upload user (yang punya data alat masak).
+    // Boleh null, misalnya saat Preview.
+    private val accountRepository: AccountRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DiscoverUiState(ingredientOptions = INGREDIENT_OPTIONS))
@@ -37,10 +45,27 @@ class DiscoverViewModel(
     // supaya hasil lama tidak menimpa hasil baru.
     private var loadJob: Job? = null
 
+    // Resep upload user yang terakhir dipakai. Kalau berubah (upload / edit / hapus / ganti akun),
+    // hasil Discover di-load ulang.
+    private var myRecipes: List<Recipe> = emptyList()
+
     init {
         loadCategories()
         loadPrices()
         loadResults()
+        watchMyRecipes()
+    }
+
+    private fun watchMyRecipes() {
+        val account = accountRepository ?: return
+        viewModelScope.launch {
+            account.data.collect { data ->
+                if (data.myRecipes != myRecipes) {
+                    myRecipes = data.myRecipes
+                    loadResults()
+                }
+            }
+        }
     }
 
     fun onSearchQueryChange(text: String) {
@@ -152,6 +177,40 @@ class DiscoverViewModel(
      * hanya resep yang muncul di SEMUA hasil yang ditampilkan.
      */
     private suspend fun fetchResults(state: DiscoverUiState): List<Recipe> {
+        // Resep upload user selalu ditaruh paling atas
+        val userResults = filterMyRecipes(state)
+
+        // Filter alat aktif: resep TheMealDB tidak punya data alat, jadi pasti tidak lolos.
+        // Tidak perlu request ke TheMealDB, cukup tampilkan resep upload user.
+        if (state.selectedTools.isNotEmpty()) {
+            return userResults
+        }
+        return userResults + fetchMealDbResults(state)
+    }
+
+    /**
+     * Saring resep upload user di HP (tidak perlu internet).
+     * Aturannya sama dengan TheMealDB: search, kategori, dan bahan harus cocok semua.
+     * Filter alat: resep tampil kalau memakai minimal satu alat yang dicentang user.
+     */
+    private fun filterMyRecipes(state: DiscoverUiState): List<Recipe> {
+        val query = state.searchQuery.trim()
+        return myRecipes.filter { recipe ->
+            val matchesSearch = query.isEmpty() || recipe.name.contains(query, ignoreCase = true)
+            val matchesCategory = state.selectedCategory == null ||
+                recipe.category.equals(state.selectedCategory, ignoreCase = true)
+            val matchesIngredients = state.selectedIngredients.all { wanted ->
+                recipe.ingredients.any { it.name.contains(wanted, ignoreCase = true) }
+            }
+            // Cukup salah satu alat yang dicentang dipakai resep ini
+            val matchesTools = state.selectedTools.isEmpty() ||
+                recipe.tools.any { it in state.selectedTools }
+
+            matchesSearch && matchesCategory && matchesIngredients && matchesTools
+        }
+    }
+
+    private suspend fun fetchMealDbResults(state: DiscoverUiState): List<Recipe> {
         val query = state.searchQuery.trim()
         val lists = mutableListOf<List<Recipe>>()
 
@@ -176,14 +235,16 @@ class DiscoverViewModel(
             val otherIds = otherList.map { it.id }
             results = results.filter { it.id in otherIds }
         }
+        return results
+    }
 
-        // Filter alat dilakukan di HP. Resep TheMealDB tidak punya data alat,
-        // jadi hanya resep yang mencantumkan alat (nanti dari upload user) yang lolos.
-        if (state.selectedTools.isNotEmpty()) {
-            results = results.filter {
-                it.tools.isNotEmpty() && state.selectedTools.containsAll(it.tools)
+    companion object {
+        // AccountRepository diambil dari AppContainer (DapurWawaApp), sama seperti Detail & Account
+        val Factory = viewModelFactory {
+            initializer {
+                val app = this[APPLICATION_KEY] as DapurWawaApp
+                DiscoverViewModel(accountRepository = app.container.accountRepository)
             }
         }
-        return results
     }
 }
