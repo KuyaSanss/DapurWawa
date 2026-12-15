@@ -74,6 +74,8 @@ import com.gavin.dapurwawa.ui.components.RecipeImage
 import com.gavin.dapurwawa.ui.components.dashedBorder
 import com.gavin.dapurwawa.ui.components.toolIcon
 import com.gavin.dapurwawa.ui.discover.DiscoverColors
+import com.gavin.dapurwawa.ui.theme.DapurWawaTheme
+import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun UploadRecipeScreen(
@@ -85,7 +87,24 @@ fun UploadRecipeScreen(
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) viewModel.onImagePicked(uri)
     }
+    UploadRecipeContent(
+        form = form,
+        actions = viewModel,
+        onBack = onBack,
+        onPickImage = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onSave = { if (viewModel.save()) onSaved() },
+    )
+}
 
+/** Stateless: hanya menggambar form Upload / Edit recipe dari [form]. Dipakai juga oleh Preview. */
+@Composable
+fun UploadRecipeContent(
+    form: UploadFormState,
+    actions: UploadFormActions,
+    onBack: () -> Unit,
+    onPickImage: () -> Unit,
+    onSave: () -> Unit,
+) {
     Scaffold(
         containerColor = DiscoverColors.Background,
         topBar = { UploadTopBar(title = if (form.isEditing) "Edit recipe" else "Upload recipe", onBack = onBack) },
@@ -102,39 +121,39 @@ fun UploadRecipeScreen(
                 PhotoPicker(
                     imageUri = form.imageUri,
                     isLoading = form.isImageLoading,
-                    onPick = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    onRemove = viewModel::removeImage,
+                    onPick = onPickImage,
+                    onRemove = actions::removeImage,
                 )
             }
             item(key = "name") {
                 FormLabel("Recipe name")
-                FormField(form.name, viewModel::onNameChange, "e.g. Soy sauce egg rice")
+                FormField(form.name, actions::onNameChange, "e.g. Soy sauce egg rice")
             }
             item(key = "category-time") {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         FormLabel("Category")
-                        CategoryDropdown(form.category, viewModel::onCategoryChange)
+                        CategoryDropdown(form.category, actions::onCategoryChange)
                     }
                     Column(Modifier.weight(1f)) {
                         FormLabel("Cooking time")
-                        FormField(form.cookTime, viewModel::onCookTimeChange, "20", suffix = "min", keyboardType = KeyboardType.Number)
+                        FormField(form.cookTime, actions::onCookTimeChange, "20", suffix = "min", keyboardType = KeyboardType.Number)
                     }
                 }
             }
             item(key = "servings") {
                 FormLabel("Servings")
-                FormField(form.servings, viewModel::onServingsChange, "2", suffix = "servings", keyboardType = KeyboardType.Number)
+                FormField(form.servings, actions::onServingsChange, "2", suffix = "servings", keyboardType = KeyboardType.Number)
             }
-            ingredientRows(form, viewModel)
-            stepRows(form, viewModel)
+            ingredientRows(form, actions)
+            stepRows(form, actions)
             item(key = "tools") {
                 FormLabel("Cooking tools")
-                ToolChips(form.tools, viewModel::onToolToggle)
+                ToolChips(form.tools, actions::onToolToggle)
             }
             item(key = "video") {
                 FormLabel("Video link (optional)")
-                FormField(form.videoUrl, viewModel::onVideoUrlChange, "https://youtube.com/...", keyboardType = KeyboardType.Uri)
+                FormField(form.videoUrl, actions::onVideoUrlChange, "https://youtube.com/...", keyboardType = KeyboardType.Uri)
             }
             item(key = "visibility") {
                 FormLabel("Who can see it?")
@@ -143,7 +162,7 @@ fun UploadRecipeScreen(
                     icon = Icons.Rounded.Public,
                     title = "Public",
                     helper = "Shown in Discover for other students to see.",
-                    onClick = { viewModel.onVisibilityChange(true) },
+                    onClick = { actions.onVisibilityChange(true) },
                 )
                 Spacer(Modifier.height(8.dp))
                 VisibilityOption(
@@ -151,7 +170,7 @@ fun UploadRecipeScreen(
                     icon = Icons.Rounded.Lock,
                     title = "Private",
                     helper = "Only for you, kept in My Recipes.",
-                    onClick = { viewModel.onVisibilityChange(false) },
+                    onClick = { actions.onVisibilityChange(false) },
                 )
             }
             item(key = "save") {
@@ -170,7 +189,7 @@ fun UploadRecipeScreen(
                     }
                     PillButton(
                         text = if (form.isEditing) "Save changes" else "Save recipe",
-                        onClick = { if (viewModel.save()) onSaved() },
+                        onClick = onSave,
                         icon = Icons.Rounded.Check,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -344,29 +363,29 @@ private fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
-private fun LazyListScope.ingredientRows(form: UploadFormState, viewModel: UploadRecipeViewModel) {
+private fun LazyListScope.ingredientRows(form: UploadFormState, actions: UploadFormActions) {
     item(key = "ingredients-label") { FormLabel("Ingredients & amounts") }
     itemsIndexed(form.ingredients, key = { _, it -> "ing-${it.key}" }) { _, ingredient ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FormField(
                 value = ingredient.name,
-                onValueChange = { viewModel.updateIngredient(ingredient.key, name = it.take(40)) },
+                onValueChange = { actions.updateIngredient(ingredient.key, name = it.take(40)) },
                 placeholder = "Ingredient",
                 modifier = Modifier.weight(1.5f),
             )
             FormField(
                 value = ingredient.measure,
-                onValueChange = { viewModel.updateIngredient(ingredient.key, measure = it.take(20)) },
+                onValueChange = { actions.updateIngredient(ingredient.key, measure = it.take(20)) },
                 placeholder = "Amount",
                 modifier = Modifier.weight(1f),
             )
-            RemoveButton(enabled = form.ingredients.size > 1) { viewModel.removeIngredient(ingredient.key) }
+            RemoveButton(enabled = form.ingredients.size > 1) { actions.removeIngredient(ingredient.key) }
         }
     }
-    item(key = "ingredients-add") { AddRowButton("Add ingredient", viewModel::addIngredient) }
+    item(key = "ingredients-add") { AddRowButton("Add ingredient", actions::addIngredient) }
 }
 
-private fun LazyListScope.stepRows(form: UploadFormState, viewModel: UploadRecipeViewModel) {
+private fun LazyListScope.stepRows(form: UploadFormState, actions: UploadFormActions) {
     item(key = "steps-label") { FormLabel("Steps") }
     itemsIndexed(form.steps, key = { _, it -> "step-${it.key}" }) { index, step ->
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -382,17 +401,17 @@ private fun LazyListScope.stepRows(form: UploadFormState, viewModel: UploadRecip
             }
             FormField(
                 value = step.text,
-                onValueChange = { viewModel.updateStep(step.key, it.take(300)) },
+                onValueChange = { actions.updateStep(step.key, it.take(300)) },
                 placeholder = "Describe step ${index + 1}...",
                 singleLine = false,
                 modifier = Modifier.weight(1f),
             )
             Box(Modifier.padding(top = 4.dp)) {
-                RemoveButton(enabled = form.steps.size > 1) { viewModel.removeStep(step.key) }
+                RemoveButton(enabled = form.steps.size > 1) { actions.removeStep(step.key) }
             }
         }
     }
-    item(key = "steps-add") { AddRowButton("Add step", viewModel::addStep) }
+    item(key = "steps-add") { AddRowButton("Add step", actions::addStep) }
 }
 
 @Composable
@@ -493,6 +512,73 @@ private fun VisibilityOption(
             selected = selected,
             onClick = onClick,
             colors = RadioButtonDefaults.colors(selectedColor = DiscoverColors.Accent, unselectedColor = DiscoverColors.InkMuted),
+        )
+    }
+}
+
+// Preview: buka panel Split / Design di Android Studio. Klik bagian mana pun untuk lompat ke kodenya.
+
+/** Versi kosong dari [UploadFormActions], hanya untuk Preview. */
+private object PreviewUploadActions : UploadFormActions {
+    override fun onNameChange(value: String) {}
+    override fun onCategoryChange(value: String) {}
+    override fun onCookTimeChange(value: String) {}
+    override fun onServingsChange(value: String) {}
+    override fun onVideoUrlChange(value: String) {}
+    override fun onVisibilityChange(isPublic: Boolean) {}
+    override fun onToolToggle(tool: String) {}
+    override fun addIngredient() {}
+    override fun updateIngredient(key: Long, name: String?, measure: String?) {}
+    override fun removeIngredient(key: Long) {}
+    override fun addStep() {}
+    override fun updateStep(key: Long, text: String) {}
+    override fun removeStep(key: Long) {}
+    override fun removeImage() {}
+}
+
+@Preview(name = "Upload recipe - empty", showBackground = true, heightDp = 1600)
+@Composable
+private fun UploadRecipeEmptyPreview() {
+    DapurWawaTheme {
+        UploadRecipeContent(
+            form = UploadFormState(),
+            actions = PreviewUploadActions,
+            onBack = {},
+            onPickImage = {},
+            onSave = {},
+        )
+    }
+}
+
+@Preview(name = "Edit recipe - filled (with error)", showBackground = true, heightDp = 1900)
+@Composable
+private fun UploadRecipeFilledPreview() {
+    DapurWawaTheme {
+        UploadRecipeContent(
+            form = UploadFormState(
+                isEditing = true,
+                name = "Nasi telur kecap",
+                category = "Breakfast",
+                cookTime = "15",
+                servings = "1",
+                ingredients = listOf(
+                    IngredientInput(0, "Rice", "1 plate"),
+                    IngredientInput(1, "Egg", "2"),
+                    IngredientInput(2, "Sweet soy sauce", "2 tbsp"),
+                ),
+                steps = listOf(
+                    StepInput(3, "Fry the eggs sunny side up."),
+                    StepInput(4, "Put the eggs on the rice and pour the soy sauce on top."),
+                ),
+                tools = setOf(CookingTools.KOMPOR, CookingTools.TEFLON),
+                videoUrl = "https://youtube.com/watch?v=example",
+                isPublic = false,
+                error = "The video link must start with http:// or https://",
+            ),
+            actions = PreviewUploadActions,
+            onBack = {},
+            onPickImage = {},
+            onSave = {},
         )
     }
 }

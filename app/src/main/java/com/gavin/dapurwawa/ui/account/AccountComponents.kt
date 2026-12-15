@@ -69,6 +69,10 @@ import com.gavin.dapurwawa.ui.components.PillButton
 import com.gavin.dapurwawa.ui.components.RecipeImage
 import com.gavin.dapurwawa.ui.components.toolIcon
 import com.gavin.dapurwawa.ui.discover.DiscoverColors
+import com.gavin.dapurwawa.ui.theme.DapurWawaTheme
+import com.gavin.dapurwawa.data.model.CookingTools
+import com.gavin.dapurwawa.data.repository.DummyRecipes
+import androidx.compose.ui.tooling.preview.Preview
 import com.gavin.dapurwawa.ui.theme.DapurColors
 
 // Semua komponen Account memakai palet & bentuk yang sama dengan halaman Discover
@@ -595,3 +599,85 @@ fun accountFieldColors() = OutlinedTextFieldDefaults.colors(
     errorLabelColor = DiscoverColors.Missing,
     errorSupportingTextColor = DiscoverColors.Missing,
 )
+
+// ---------------------------------------------------------------------------
+// Preview komponen: buka panel Split / Design di Android Studio.
+// Klik bagian mana pun di Preview untuk langsung lompat ke kodenya.
+// ---------------------------------------------------------------------------
+
+@Preview(name = "Profile header - signed in", showBackground = true, backgroundColor = 0xFFF7F6F2)
+@Composable
+private fun ProfileHeaderPreview() {
+    DapurWawaTheme {
+        ProfileHeader(
+            profile = AccountPreviewData.profile,
+            email = "dava@example.com",
+            isGuest = false,
+            favoriteCount = 3,
+            uploadedCount = 2,
+            toolCount = 4,
+            onEditProfile = {},
+            onSignIn = {},
+            onSignOut = {},
+        )
+    }
+}
+
+@Preview(name = "Profile header - empty bio", showBackground = true, backgroundColor = 0xFFF7F6F2)
+@Composable
+private fun ProfileHeaderEmptyBioPreview() {
+    DapurWawaTheme {
+        ProfileHeader(
+            profile = AccountPreviewData.profile.copy(bio = ""),
+            email = "dava@example.com",
+            isGuest = false,
+            favoriteCount = 0,
+            uploadedCount = 0,
+            toolCount = 2,
+            onEditProfile = {},
+            onSignIn = {},
+            onSignOut = {},
+        )
+    }
+}
+
+@Preview(name = "Recipe rows", showBackground = true, backgroundColor = 0xFFF7F6F2)
+@Composable
+private fun RecipeRowsPreview() {
+    val recipe = DummyRecipes.all.first()
+    DapurWawaTheme {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            FavoriteRecipeRow(recipe = recipe, onClick = {}, onRemove = {})
+            MyRecipeRow(
+                recipe = recipe.copy(isUserRecipe = true, isPublic = false, area = "Community"),
+                onClick = {},
+                onEdit = {},
+                onToggleVisibility = {},
+                onDelete = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Tabs, filter, tool chips, add tool", showBackground = true, backgroundColor = 0xFFF7F6F2)
+@Composable
+private fun AccountControlsPreview() {
+    DapurWawaTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            AccountTabs(selected = AccountTab.MY_RECIPES, onSelect = {})
+            VisibilityFilter(
+                showPublic = true,
+                publicCount = 2,
+                privateCount = 1,
+                onChange = {},
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ToolChip(tool = CookingTools.KOMPOR, owned = true, isCustom = false, onToggle = {}, onRemove = {})
+                ToolChip(tool = CookingTools.OVEN, owned = false, isCustom = false, onToggle = {}, onRemove = {})
+                ToolChip(tool = "Air fryer", owned = true, isCustom = true, onToggle = {}, onRemove = {})
+            }
+            AddToolField(onAdd = { true }, modifier = Modifier.padding(horizontal = 16.dp))
+        }
+    }
+}

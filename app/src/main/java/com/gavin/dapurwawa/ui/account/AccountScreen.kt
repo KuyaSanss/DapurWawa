@@ -55,10 +55,15 @@ import com.gavin.dapurwawa.ui.components.PillButton
 import com.gavin.dapurwawa.ui.components.SectionTitle
 import com.gavin.dapurwawa.ui.discover.DiscoverColors
 import com.gavin.dapurwawa.ui.theme.DapurColors
+import com.gavin.dapurwawa.ui.theme.DapurWawaTheme
+import androidx.compose.ui.tooling.preview.Preview
 
 private val PagePadding = 20.dp
 
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * Stateful: ambil state dari ViewModel, atur dialog, dan cek guest.
+ * Tampilannya digambar oleh [AccountContent] (bisa dilihat di Preview).
+ */
 @Composable
 fun AccountScreen(
     onRecipeClick: (String) -> Unit,
@@ -80,99 +85,39 @@ fun AccountScreen(
         if (state.isGuest) showSignInPrompt = true else action()
     }
 
-    Scaffold(
-        containerColor = DiscoverColors.Background,
-        contentWindowInsets = WindowInsets(0),
-        floatingActionButton = {
-            if (state.selectedTab == AccountTab.MY_RECIPES) {
-                ExtendedFloatingActionButton(
-                    onClick = { requireAccount(onUploadClick) },
-                    containerColor = DapurColors.Action,
-                    contentColor = DapurColors.OnAction,
-                    shape = RoundedCornerShape(14.dp),
-                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                    text = { Text("Upload recipe", fontWeight = FontWeight.SemiBold) },
-                )
+    AccountContent(
+        state = state,
+        onSelectTab = viewModel::selectTab,
+        onShowPublic = viewModel::setShowPublic,
+        onRecipeClick = onRecipeClick,
+        onUploadClick = { requireAccount(onUploadClick) },
+        onEditProfile = { requireAccount { showEditProfile = true } },
+        onSignIn = onSignIn,
+        onSignOut = { showSignOut = true },
+        onExploreClick = if (state.isGuest) onSignIn else onExploreClick,
+        onRemoveFavorite = viewModel::removeFavorite,
+        onEditRecipe = onEditRecipe,
+        onToggleVisibility = viewModel::toggleVisibility,
+        onDeleteRecipe = { recipeToDelete = it },
+        onToggleTool = { tool -> requireAccount { viewModel.toggleTool(tool) } },
+        onRemoveTool = viewModel::removeCustomTool,
+        onAddTool = { tool ->
+            if (state.isGuest) {
+                showSignInPrompt = true
+                true
+            } else {
+                viewModel.addTool(tool)
             }
         },
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(bottom = 96.dp),
-        ) {
-            item(key = "header") {
-                ProfileHeader(
-                    profile = state.profile,
-                    email = state.email,
-                    isGuest = state.isGuest,
-                    favoriteCount = state.favorites.size,
-                    uploadedCount = state.uploadedCount,
-                    toolCount = state.ownedTools.size,
-                    onEditProfile = { requireAccount { showEditProfile = true } },
-                    onSignIn = onSignIn,
-                    onSignOut = { showSignOut = true },
-                )
-            }
-            stickyHeader(key = "tabs") {
-                AccountTabs(selected = state.selectedTab, onSelect = viewModel::selectTab)
-            }
-            when (state.selectedTab) {
-                AccountTab.FAVORITES -> favoritesSection(
-                    state = state,
-                    onRecipeClick = onRecipeClick,
-                    onExploreClick = if (state.isGuest) onSignIn else onExploreClick,
-                    onRemove = viewModel::removeFavorite,
-                )
-                AccountTab.MY_RECIPES -> myRecipesSection(
-                    state = state,
-                    onShowPublic = viewModel::setShowPublic,
-                    onRecipeClick = onRecipeClick,
-                    onEdit = onEditRecipe,
-                    onToggleVisibility = viewModel::toggleVisibility,
-                    onDelete = { recipeToDelete = it },
-                )
-                AccountTab.TOOLS -> toolsSection(
-                    state = state,
-                    onToggle = { tool -> requireAccount { viewModel.toggleTool(tool) } },
-                    onRemove = viewModel::removeCustomTool,
-                    onAdd = { tool ->
-                        if (state.isGuest) {
-                            showSignInPrompt = true
-                            true
-                        } else {
-                            viewModel.addTool(tool)
-                        }
-                    },
-                )
-            }
-        }
-    }
+    )
 
     if (showSignInPrompt) {
-        AlertDialog(
-            onDismissRequest = { showSignInPrompt = false },
-            containerColor = DiscoverColors.Surface,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("Sign in first", fontWeight = FontWeight.Bold, color = DiscoverColors.Ink) },
-            text = {
-                Text(
-                    "Your profile, favorites, recipes and tools are saved to your account. Sign in to use these features.",
-                    color = DiscoverColors.InkMuted,
-                )
+        SignInPromptDialog(
+            onSignIn = {
+                showSignInPrompt = false
+                onSignIn()
             },
-            confirmButton = {
-                PillButton(text = "Sign in", onClick = {
-                    showSignInPrompt = false
-                    onSignIn()
-                })
-            },
-            dismissButton = {
-                TextButton(onClick = { showSignInPrompt = false }) {
-                    Text("Not now", color = DiscoverColors.Ink, fontWeight = FontWeight.SemiBold)
-                }
-            },
+            onDismiss = { showSignInPrompt = false },
         )
     }
 
@@ -213,6 +158,114 @@ fun AccountScreen(
             onDismiss = { recipeToDelete = null },
         )
     }
+}
+
+/** Stateless: hanya menggambar halaman Account dari [state]. Dipakai juga oleh Preview. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun AccountContent(
+    state: AccountUiState,
+    onSelectTab: (AccountTab) -> Unit,
+    onShowPublic: (Boolean) -> Unit,
+    onRecipeClick: (String) -> Unit,
+    onUploadClick: () -> Unit,
+    onEditProfile: () -> Unit,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+    onExploreClick: () -> Unit,
+    onRemoveFavorite: (String) -> Unit,
+    onEditRecipe: (String) -> Unit,
+    onToggleVisibility: (Recipe) -> Unit,
+    onDeleteRecipe: (Recipe) -> Unit,
+    onToggleTool: (String) -> Unit,
+    onRemoveTool: (String) -> Unit,
+    onAddTool: (String) -> Boolean,
+) {
+    Scaffold(
+        containerColor = DiscoverColors.Background,
+        contentWindowInsets = WindowInsets(0),
+        floatingActionButton = {
+            if (state.selectedTab == AccountTab.MY_RECIPES) {
+                ExtendedFloatingActionButton(
+                    onClick = onUploadClick,
+                    containerColor = DapurColors.Action,
+                    contentColor = DapurColors.OnAction,
+                    shape = RoundedCornerShape(14.dp),
+                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                    text = { Text("Upload recipe", fontWeight = FontWeight.SemiBold) },
+                )
+            }
+        },
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(bottom = 96.dp),
+        ) {
+            item(key = "header") {
+                ProfileHeader(
+                    profile = state.profile,
+                    email = state.email,
+                    isGuest = state.isGuest,
+                    favoriteCount = state.favorites.size,
+                    uploadedCount = state.uploadedCount,
+                    toolCount = state.ownedTools.size,
+                    onEditProfile = onEditProfile,
+                    onSignIn = onSignIn,
+                    onSignOut = onSignOut,
+                )
+            }
+            stickyHeader(key = "tabs") {
+                AccountTabs(selected = state.selectedTab, onSelect = onSelectTab)
+            }
+            when (state.selectedTab) {
+                AccountTab.FAVORITES -> favoritesSection(
+                    state = state,
+                    onRecipeClick = onRecipeClick,
+                    onExploreClick = onExploreClick,
+                    onRemove = onRemoveFavorite,
+                )
+                AccountTab.MY_RECIPES -> myRecipesSection(
+                    state = state,
+                    onShowPublic = onShowPublic,
+                    onRecipeClick = onRecipeClick,
+                    onEdit = onEditRecipe,
+                    onToggleVisibility = onToggleVisibility,
+                    onDelete = onDeleteRecipe,
+                )
+                AccountTab.TOOLS -> toolsSection(
+                    state = state,
+                    onToggle = onToggleTool,
+                    onRemove = onRemoveTool,
+                    onAdd = onAddTool,
+                )
+            }
+        }
+    }
+}
+
+/** Popup untuk guest yang mencoba fitur akun. */
+@Composable
+fun SignInPromptDialog(onSignIn: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DiscoverColors.Surface,
+        shape = RoundedCornerShape(20.dp),
+        title = { Text("Sign in first", fontWeight = FontWeight.Bold, color = DiscoverColors.Ink) },
+        text = {
+            Text(
+                "Your profile, favorites, recipes and tools are saved to your account. Sign in to use these features.",
+                color = DiscoverColors.InkMuted,
+            )
+        },
+        confirmButton = { PillButton(text = "Sign in", onClick = onSignIn) },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Not now", color = DiscoverColors.Ink, fontWeight = FontWeight.SemiBold)
+            }
+        },
+    )
 }
 
 @Composable
@@ -398,61 +451,154 @@ private fun EditProfileSheet(
     onSave: (String, String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var name by rememberSaveable { mutableStateOf(profile.name) }
-    var bio by rememberSaveable { mutableStateOf(profile.bio) }
-    val nameError = name.isBlank()
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = DiscoverColors.Background,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ProfileAvatar(UserProfile(name = name).initials, size = 56)
-                Spacer(Modifier.width(14.dp))
-                Text("Edit profile", color = DiscoverColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(20.dp))
-            AccountTextField(
-                label = "Name",
-                value = name,
-                onValueChange = { name = it.take(30) },
-                isError = nameError,
-                supporting = if (nameError) "Name can't be empty" else "${name.length}/30",
-            )
-            Spacer(Modifier.height(12.dp))
-            AccountTextField(
-                label = "Short bio (optional)",
-                value = bio,
-                onValueChange = { bio = it.take(80) },
-                singleLine = false,
-                placeholder = "Add a short bio, e.g. Student in Surabaya who loves cheap eats",
-                supporting = "${bio.length}/80",
-            )
-            Spacer(Modifier.height(20.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton(
-                    text = "Cancel",
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                    containerColor = DiscoverColors.Surface,
-                    contentColor = DiscoverColors.Ink,
-                    outlined = true,
-                )
-                PillButton(
-                    text = "Save",
-                    onClick = { onSave(name, bio) },
-                    enabled = !nameError,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+        EditProfileForm(
+            profile = profile,
+            onCancel = onDismiss,
+            onSave = onSave,
+            modifier = Modifier.navigationBarsPadding(),
+        )
+    }
+}
+
+/** Isi sheet Edit profile. Dipisah dari sheet-nya supaya bisa dilihat di Preview. */
+@Composable
+fun EditProfileForm(
+    profile: UserProfile,
+    onCancel: () -> Unit,
+    onSave: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var name by rememberSaveable { mutableStateOf(profile.name) }
+    var bio by rememberSaveable { mutableStateOf(profile.bio) }
+    val nameError = name.isBlank()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ProfileAvatar(UserProfile(name = name).initials, size = 56)
+            Spacer(Modifier.width(14.dp))
+            Text("Edit profile", color = DiscoverColors.Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
+        Spacer(Modifier.height(20.dp))
+        AccountTextField(
+            label = "Name",
+            value = name,
+            onValueChange = { name = it.take(30) },
+            isError = nameError,
+            supporting = if (nameError) "Name can't be empty" else "${name.length}/30",
+        )
+        Spacer(Modifier.height(12.dp))
+        AccountTextField(
+            label = "Short bio (optional)",
+            value = bio,
+            onValueChange = { bio = it.take(80) },
+            singleLine = false,
+            placeholder = "Add a short bio, e.g. Student in Surabaya who loves cheap eats",
+            supporting = "${bio.length}/80",
+        )
+        Spacer(Modifier.height(20.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PillButton(
+                text = "Cancel",
+                onClick = onCancel,
+                modifier = Modifier.weight(1f),
+                containerColor = DiscoverColors.Surface,
+                contentColor = DiscoverColors.Ink,
+                outlined = true,
+            )
+            PillButton(
+                text = "Save",
+                onClick = { onSave(name, bio) },
+                enabled = !nameError,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Preview: buka panel Split / Design di Android Studio untuk melihat tampilannya.
+// Klik bagian mana pun di Preview untuk langsung lompat ke kodenya.
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun AccountPreview(state: AccountUiState) {
+    DapurWawaTheme {
+        AccountContent(
+            state = state,
+            onSelectTab = {},
+            onShowPublic = {},
+            onRecipeClick = {},
+            onUploadClick = {},
+            onEditProfile = {},
+            onSignIn = {},
+            onSignOut = {},
+            onExploreClick = {},
+            onRemoveFavorite = {},
+            onEditRecipe = {},
+            onToggleVisibility = {},
+            onDeleteRecipe = {},
+            onToggleTool = {},
+            onRemoveTool = {},
+            onAddTool = { true },
+        )
+    }
+}
+
+@Preview(name = "Account - Favorites", showBackground = true, heightDp = 900)
+@Composable
+private fun AccountFavoritesPreview() = AccountPreview(AccountPreviewData.signedIn(AccountTab.FAVORITES))
+
+@Preview(name = "Account - Favorites (empty)", showBackground = true, heightDp = 900)
+@Composable
+private fun AccountFavoritesEmptyPreview() =
+    AccountPreview(AccountPreviewData.signedIn(AccountTab.FAVORITES).copy(favorites = emptyList()))
+
+@Preview(name = "Account - My Recipes", showBackground = true, heightDp = 900)
+@Composable
+private fun AccountMyRecipesPreview() = AccountPreview(AccountPreviewData.signedIn(AccountTab.MY_RECIPES))
+
+@Preview(name = "Account - My Tools", showBackground = true, heightDp = 1000)
+@Composable
+private fun AccountToolsPreview() = AccountPreview(AccountPreviewData.signedIn(AccountTab.TOOLS))
+
+@Preview(name = "Account - Guest", showBackground = true, heightDp = 900)
+@Composable
+private fun AccountGuestPreview() = AccountPreview(AccountPreviewData.guest())
+
+@Preview(name = "Edit profile sheet", showBackground = true, backgroundColor = 0xFFF7F6F2)
+@Composable
+private fun EditProfileFormPreview() {
+    DapurWawaTheme {
+        EditProfileForm(profile = AccountPreviewData.profile, onCancel = {}, onSave = { _, _ -> })
+    }
+}
+
+@Preview(name = "Dialog - Sign in first")
+@Composable
+private fun SignInPromptPreview() {
+    DapurWawaTheme { SignInPromptDialog(onSignIn = {}, onDismiss = {}) }
+}
+
+@Preview(name = "Dialog - Sign out")
+@Composable
+private fun SignOutDialogPreview() {
+    DapurWawaTheme {
+        ConfirmDialog(
+            title = "Sign out?",
+            message = "Your favorites, recipes and tools stay saved. Sign in again to see them.",
+            confirmLabel = "Sign out",
+            onConfirm = {},
+            onDismiss = {},
+        )
     }
 }

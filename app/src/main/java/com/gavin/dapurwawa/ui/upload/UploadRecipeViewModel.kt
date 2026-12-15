@@ -48,11 +48,29 @@ data class UploadFormState(
     val error: String? = null,
 )
 
+/** Semua aksi form Upload recipe. Diimplementasi ViewModel; Preview memakai versi kosong. */
+interface UploadFormActions {
+    fun onNameChange(value: String)
+    fun onCategoryChange(value: String)
+    fun onCookTimeChange(value: String)
+    fun onServingsChange(value: String)
+    fun onVideoUrlChange(value: String)
+    fun onVisibilityChange(isPublic: Boolean)
+    fun onToolToggle(tool: String)
+    fun addIngredient()
+    fun updateIngredient(key: Long, name: String? = null, measure: String? = null)
+    fun removeIngredient(key: Long)
+    fun addStep()
+    fun updateStep(key: Long, text: String)
+    fun removeStep(key: Long)
+    fun removeImage()
+}
+
 class UploadRecipeViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: AccountRepository,
     private val app: Application,
-) : ViewModel() {
+) : ViewModel(), UploadFormActions {
 
     private val editId: String? = savedStateHandle.toRoute<UploadRecipeRoute>().editId
     private var nextKey = 1L
@@ -82,36 +100,36 @@ class UploadRecipeViewModel(
     private fun edit(transform: (UploadFormState) -> UploadFormState) =
         _form.update { transform(it).copy(error = null) }
 
-    fun onNameChange(value: String) = edit { it.copy(name = value.take(60)) }
-    fun onCategoryChange(value: String) = edit { it.copy(category = value) }
-    fun onCookTimeChange(value: String) = edit { it.copy(cookTime = value.filter(Char::isDigit).take(3)) }
-    fun onServingsChange(value: String) = edit { it.copy(servings = value.filter(Char::isDigit).take(2)) }
-    fun onVideoUrlChange(value: String) = edit { it.copy(videoUrl = value.trim()) }
-    fun onVisibilityChange(isPublic: Boolean) = edit { it.copy(isPublic = isPublic) }
+    override fun onNameChange(value: String) = edit { it.copy(name = value.take(60)) }
+    override fun onCategoryChange(value: String) = edit { it.copy(category = value) }
+    override fun onCookTimeChange(value: String) = edit { it.copy(cookTime = value.filter(Char::isDigit).take(3)) }
+    override fun onServingsChange(value: String) = edit { it.copy(servings = value.filter(Char::isDigit).take(2)) }
+    override fun onVideoUrlChange(value: String) = edit { it.copy(videoUrl = value.trim()) }
+    override fun onVisibilityChange(isPublic: Boolean) = edit { it.copy(isPublic = isPublic) }
 
-    fun onToolToggle(tool: String) = edit {
+    override fun onToolToggle(tool: String) = edit {
         it.copy(tools = if (tool in it.tools) it.tools - tool else it.tools + tool)
     }
 
-    fun addIngredient() = edit { it.copy(ingredients = it.ingredients + IngredientInput(nextKey++)) }
+    override fun addIngredient() = edit { it.copy(ingredients = it.ingredients + IngredientInput(nextKey++)) }
 
-    fun updateIngredient(key: Long, name: String? = null, measure: String? = null) = edit { state ->
+    override fun updateIngredient(key: Long, name: String?, measure: String?) = edit { state ->
         state.copy(ingredients = state.ingredients.map {
             if (it.key == key) it.copy(name = name ?: it.name, measure = measure ?: it.measure) else it
         })
     }
 
-    fun removeIngredient(key: Long) = edit { state ->
+    override fun removeIngredient(key: Long) = edit { state ->
         state.copy(ingredients = state.ingredients.filterNot { it.key == key }.ifEmpty { listOf(IngredientInput(nextKey++)) })
     }
 
-    fun addStep() = edit { it.copy(steps = it.steps + StepInput(nextKey++)) }
+    override fun addStep() = edit { it.copy(steps = it.steps + StepInput(nextKey++)) }
 
-    fun updateStep(key: Long, text: String) = edit { state ->
+    override fun updateStep(key: Long, text: String) = edit { state ->
         state.copy(steps = state.steps.map { if (it.key == key) it.copy(text = text) else it })
     }
 
-    fun removeStep(key: Long) = edit { state ->
+    override fun removeStep(key: Long) = edit { state ->
         state.copy(steps = state.steps.filterNot { it.key == key }.ifEmpty { listOf(StepInput(nextKey++)) })
     }
 
@@ -135,7 +153,7 @@ class UploadRecipeViewModel(
         }
     }
 
-    fun removeImage() = edit { it.copy(imageUri = null) }
+    override fun removeImage() = edit { it.copy(imageUri = null) }
 
     fun save(): Boolean {
         val state = _form.value

@@ -1,0 +1,24 @@
+// Skema database DapurWawa API.
+// Pakai SQLite supaya tidak perlu install database.
+// Kalau mau pindah ke PostgreSQL: ganti provider jadi "postgresql"
+// dan DATABASE_URL di .env, lalu jalankan migrate lagi.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Perkiraan harga satu resep TheMealDB.
+// Resepnya sendiri tetap diambil dari TheMealDB; di sini hanya disimpan harganya.
+model RecipePrice {
+  id        Int      @id @default(autoincrement())
+  mealId    String   @unique // idMeal dari TheMealDB, contoh "53322"
+  mealName  String // nama resep, supaya gampang dibaca di Postman
+  price     Int // perkiraan harga dalam Rupiah, contoh 25000
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

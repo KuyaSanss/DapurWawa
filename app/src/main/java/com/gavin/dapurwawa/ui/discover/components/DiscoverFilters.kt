@@ -7,7 +7,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,15 +19,22 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gavin.dapurwawa.data.model.CookingTools
 import com.gavin.dapurwawa.ui.discover.DiscoverColors
 
 /** Search bar untuk mencari NAMA resep (TheMealDB search.php?s=). */
@@ -104,92 +109,69 @@ fun RecipeSearchBar(
     }
 }
 
+/**
+ * Tombol dropdown berisi daftar pilihan dengan checkbox.
+ * Boleh centang lebih dari satu; menu tetap terbuka sampai user tap di luar menu.
+ */
 @Composable
-fun IngredientFilterChip(
-    name: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(10.dp)
-    Row(
-        modifier = modifier
-            .clip(shape)
-            .background(if (isSelected) DiscoverColors.Ink else DiscoverColors.Surface)
-            .border(1.dp, if (isSelected) DiscoverColors.Ink else DiscoverColors.Line, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = if (isSelected) Icons.Filled.Check else Icons.Filled.Add,
-            contentDescription = null,
-            tint = if (isSelected) Color.White else DiscoverColors.InkMuted,
-            modifier = Modifier.size(16.dp),
-        )
-        Text(
-            text = name,
-            fontSize = 13.sp,
-            color = if (isSelected) Color.White else DiscoverColors.Ink,
-        )
-    }
-}
-
-@Composable
-fun ToolSelector(
+fun FilterDropdown(
+    label: String,
+    options: List<String>,
     selected: Set<String>,
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    Row(
-        modifier = modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(contentPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        CookingTools.DEFAULTS.forEach { tool ->
-            ToolToggle(
-                tool = tool,
-                isSelected = tool in selected,
-                onClick = { onToggle(tool) },
-            )
-        }
-    }
-}
+    // State buka/tutup menu cukup di UI (bukan data penting, jadi tidak perlu di ViewModel)
+    var expanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(12.dp)
+    val isActive = selected.isNotEmpty()
 
-@Composable
-private fun ToolToggle(
-    tool: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(10.dp)
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .background(if (isSelected) DiscoverColors.AccentSoft else DiscoverColors.Surface)
-            .border(1.dp, if (isSelected) DiscoverColors.Accent else DiscoverColors.Line, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (isSelected) {
+    Box(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(if (isActive) DiscoverColors.AccentSoft else DiscoverColors.Surface)
+                .border(1.dp, if (isActive) DiscoverColors.Accent else DiscoverColors.Line, shape)
+                .clickable { expanded = true }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                // Contoh: "Ingredients" atau "Ingredients (2)"
+                text = if (isActive) "$label (${selected.size})" else label,
+                fontSize = 14.sp,
+                fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (isActive) DiscoverColors.Accent else DiscoverColors.Ink,
+                modifier = Modifier.weight(1f),
+            )
             Icon(
-                imageVector = Icons.Filled.Check,
+                imageVector = Icons.Filled.ArrowDropDown,
                 contentDescription = null,
-                tint = DiscoverColors.Accent,
-                modifier = Modifier.size(16.dp),
+                tint = if (isActive) DiscoverColors.Accent else DiscoverColors.InkMuted,
             )
         }
-        Text(
-            text = tool,
-            fontSize = 13.sp,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (isSelected) DiscoverColors.Accent else DiscoverColors.Ink,
-        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = DiscoverColors.Surface,
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(text = option, fontSize = 14.sp, color = DiscoverColors.Ink) },
+                    leadingIcon = {
+                        // onCheckedChange = null: yang diklik seluruh baris, bukan hanya kotaknya
+                        Checkbox(
+                            checked = option in selected,
+                            onCheckedChange = null,
+                            colors = CheckboxDefaults.colors(checkedColor = DiscoverColors.Accent),
+                        )
+                    },
+                    onClick = { onToggle(option) },
+                )
+            }
+        }
     }
 }
 

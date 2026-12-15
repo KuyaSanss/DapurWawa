@@ -12,15 +12,18 @@ data class DiscoverUiState(
     val errorMessage: String? = null,
     val searchQuery: String = "",
     val ingredientOptions: List<String> = emptyList(),
-    val selectedIngredient: String? = null,
+    val selectedIngredients: Set<String> = emptySet(),
     val selectedTools: Set<String> = emptySet(),
     val categories: List<String> = emptyList(),
     val selectedCategory: String? = null,
     val results: List<Recipe> = emptyList(),
+    // Perkiraan harga dari DapurWawa API: mealId -> harga (Rupiah).
+    // Resep yang tidak ada di sini ditampilkan "-".
+    val prices: Map<String, Int> = emptyMap(),
 ) {
     val hasActiveFilter: Boolean
         get() = searchQuery.isNotBlank() ||
-            selectedIngredient != null ||
+            selectedIngredients.isNotEmpty() ||
             selectedTools.isNotEmpty() ||
             selectedCategory != null
 }

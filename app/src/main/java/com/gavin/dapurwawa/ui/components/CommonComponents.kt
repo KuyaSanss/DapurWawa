@@ -47,6 +47,8 @@ import coil3.compose.SubcomposeAsyncImage
 import com.gavin.dapurwawa.data.model.CookingTools
 import com.gavin.dapurwawa.ui.discover.DiscoverColors
 import com.gavin.dapurwawa.ui.theme.DapurColors
+import com.gavin.dapurwawa.ui.theme.DapurWawaTheme
+import androidx.compose.ui.tooling.preview.Preview
 
 // Komponen bersama, memakai palet yang sama dengan halaman Discover.
 
@@ -203,5 +205,34 @@ fun LoadingState(message: String, modifier: Modifier = Modifier) {
         CircularProgressIndicator(color = DiscoverColors.Accent)
         Spacer(Modifier.height(16.dp))
         Text(message, color = DiscoverColors.InkMuted, fontSize = 13.sp)
+    }
+}
+
+// Preview: buka panel Split / Design di Android Studio. Klik bagian mana pun untuk lompat ke kodenya.
+
+@Preview(name = "Buttons, section title, empty state", showBackground = true, backgroundColor = 0xFFF7F6F2)
+@Composable
+private fun CommonComponentsPreview() {
+    DapurWawaTheme {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionTitle("Saved recipes", trailing = "3 recipes")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton(text = "Save", onClick = {})
+                PillButton(
+                    text = "Cancel",
+                    onClick = {},
+                    containerColor = DiscoverColors.Surface,
+                    contentColor = DiscoverColors.Ink,
+                    outlined = true,
+                )
+                PillButton(text = "Disabled", onClick = {}, enabled = false)
+            }
+            EmptyStateCard(
+                title = "No favorites yet",
+                message = "Tap the heart on a recipe you like so you can open it again quickly.",
+                actionLabel = "Explore recipes",
+                onAction = {},
+            )
+        }
     }
 }

@@ -51,7 +51,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gavin.dapurwawa.ui.account.accountFieldColors
 import com.gavin.dapurwawa.ui.components.PillButton
 import com.gavin.dapurwawa.ui.discover.DiscoverColors
+import com.gavin.dapurwawa.ui.theme.DapurWawaTheme
+import androidx.compose.ui.tooling.preview.Preview
 
+/** Stateful: ambil form dari ViewModel, lalu teruskan ke [LoginContent]. */
 @Composable
 fun LoginScreen(
     onSignedIn: () -> Unit,
@@ -60,12 +63,39 @@ fun LoginScreen(
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory),
 ) {
     val form by viewModel.form.collectAsStateWithLifecycle()
+    LoginContent(
+        form = form,
+        showGuestOption = showGuestOption,
+        onNameChange = viewModel::onNameChange,
+        onEmailChange = viewModel::onEmailChange,
+        onPasswordChange = viewModel::onPasswordChange,
+        onToggleMode = viewModel::toggleMode,
+        onSubmit = { if (viewModel.submit()) onSignedIn() },
+        onGuest = {
+            viewModel.continueAsGuest()
+            onGuest()
+        },
+    )
+}
+
+/** Stateless: hanya menggambar halaman Login / Create account dari [form]. Dipakai juga oleh Preview. */
+@Composable
+fun LoginContent(
+    form: LoginFormState,
+    showGuestOption: Boolean,
+    onNameChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onToggleMode: () -> Unit,
+    onSubmit: () -> Unit,
+    onGuest: () -> Unit,
+) {
     val focusManager = LocalFocusManager.current
     var showPassword by rememberSaveable { mutableStateOf(false) }
 
     fun submit() {
         focusManager.clearFocus()
-        if (viewModel.submit()) onSignedIn()
+        onSubmit()
     }
 
     Column(
@@ -113,7 +143,7 @@ fun LoginScreen(
             if (form.isSignUp) {
                 OutlinedTextField(
                     value = form.name,
-                    onValueChange = viewModel::onNameChange,
+                    onValueChange = onNameChange,
                     label = { Text("Name") },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -124,7 +154,7 @@ fun LoginScreen(
             }
             OutlinedTextField(
                 value = form.email,
-                onValueChange = viewModel::onEmailChange,
+                onValueChange = onEmailChange,
                 label = { Text("Email") },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
@@ -134,7 +164,7 @@ fun LoginScreen(
             )
             OutlinedTextField(
                 value = form.password,
-                onValueChange = viewModel::onPasswordChange,
+                onValueChange = onPasswordChange,
                 label = { Text("Password") },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
@@ -170,7 +200,7 @@ fun LoginScreen(
         Spacer(Modifier.height(20.dp))
         PillButton(
             text = if (form.isSignUp) "Create account" else "Sign in",
-            onClick = ::submit,
+            onClick = { submit() },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
@@ -191,7 +221,7 @@ fun LoginScreen(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = DiscoverColors.Accent,
-                modifier = Modifier.clickable(onClick = viewModel::toggleMode),
+                modifier = Modifier.clickable(onClick = onToggleMode),
             )
         }
 
@@ -212,10 +242,7 @@ fun LoginScreen(
                     .clip(RoundedCornerShape(14.dp))
                     .background(DiscoverColors.Surface)
                     .border(1.dp, DiscoverColors.Line, RoundedCornerShape(14.dp))
-                    .clickable {
-                        viewModel.continueAsGuest()
-                        onGuest()
-                    }
+                    .clickable(onClick = onGuest)
                     .padding(vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -223,5 +250,53 @@ fun LoginScreen(
                 Text("Browse recipes without an account", color = DiscoverColors.InkMuted, fontSize = 12.sp)
             }
         }
+    }
+}
+
+
+// Preview: buka panel Split / Design di Android Studio. Klik bagian mana pun untuk lompat ke kodenya.
+
+@Preview(name = "Login - Sign in", showBackground = true, heightDp = 850)
+@Composable
+private fun LoginSignInPreview() {
+    DapurWawaTheme {
+        LoginContent(
+            form = LoginFormState(email = "dava@example.com"),
+            showGuestOption = true,
+            onNameChange = {}, onEmailChange = {}, onPasswordChange = {},
+            onToggleMode = {}, onSubmit = {}, onGuest = {},
+        )
+    }
+}
+
+@Preview(name = "Login - Create account (error)", showBackground = true, heightDp = 850)
+@Composable
+private fun LoginSignUpPreview() {
+    DapurWawaTheme {
+        LoginContent(
+            form = LoginFormState(
+                isSignUp = true,
+                name = "Dava",
+                email = "dava@example.com",
+                password = "abc",
+                error = "Password must be at least 6 characters.",
+            ),
+            showGuestOption = true,
+            onNameChange = {}, onEmailChange = {}, onPasswordChange = {},
+            onToggleMode = {}, onSubmit = {}, onGuest = {},
+        )
+    }
+}
+
+@Preview(name = "Login - opened from guest", showBackground = true, heightDp = 700)
+@Composable
+private fun LoginFromGuestPreview() {
+    DapurWawaTheme {
+        LoginContent(
+            form = LoginFormState(),
+            showGuestOption = false,
+            onNameChange = {}, onEmailChange = {}, onPasswordChange = {},
+            onToggleMode = {}, onSubmit = {}, onGuest = {},
+        )
     }
 }

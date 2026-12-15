@@ -11,6 +11,7 @@ import androidx.navigation.toRoute
 import com.gavin.dapurwawa.DapurWawaApp
 import com.gavin.dapurwawa.data.model.Recipe
 import com.gavin.dapurwawa.data.repository.AccountRepository
+import com.gavin.dapurwawa.data.repository.PriceRepository
 import com.gavin.dapurwawa.data.repository.RecipeRepository
 import com.gavin.dapurwawa.ui.navigation.RecipeDetailRoute
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,7 @@ sealed interface RecipeDetailUiState {
         val tab: DetailTab = DetailTab.INGREDIENTS,
         val checkedIngredients: Set<Int> = emptySet(),
         val isSaved: Boolean = false,
+        val price: Int? = null, // perkiraan harga dari DapurWawa API, null = belum ada
     ) : RecipeDetailUiState
 }
 
@@ -47,6 +49,7 @@ class RecipeDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val recipeRepository: RecipeRepository,
     private val accountRepository: AccountRepository,
+    private val priceRepository: PriceRepository = PriceRepository(),
 ) : ViewModel() {
 
     private val recipeId = savedStateHandle.toRoute<RecipeDetailRoute>().recipeId
@@ -70,6 +73,7 @@ class RecipeDetailViewModel(
                 recipe != null -> RecipeDetailUiState.Success(
                     recipe = recipe,
                     isSaved = accountRepository.isFavorite(recipe.id),
+                    price = priceRepository.getPrice(recipe.id),
                 )
                 error is IOException -> RecipeDetailUiState.Error("No internet connection. Check your connection and try again.")
                 error is HttpException -> RecipeDetailUiState.Error("Server error (${error.code()}). Please try again later.")
