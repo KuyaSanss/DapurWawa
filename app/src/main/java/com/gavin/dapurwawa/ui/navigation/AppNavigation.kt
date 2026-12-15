@@ -60,10 +60,6 @@ data class RecipeDetailRoute(val recipeId: String)
 @Serializable
 data class UploadRecipeRoute(val editId: String? = null)
 
-/** startWithSignUp: buka langsung form daftar. fromGuest: dibuka dari mode guest, jadi tombol guest disembunyikan. */
-@Serializable
-data class LoginRoute(val startWithSignUp: Boolean = false, val fromGuest: Boolean = false)
-
 private data class BottomTab(val route: Any, val routeClass: KClass<*>, val label: String, val icon: ImageVector)
 
 private val bottomTabs = listOf(
@@ -89,6 +85,7 @@ fun DapurWawaNavHost() {
 
 @Composable
 private fun DapurWawaAppContent() {
+    val authRepository = (LocalContext.current.applicationContext as DapurWawaApp).container.authRepository
     val startDestination: Any = HomeRoute
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -150,19 +147,9 @@ private fun DapurWawaAppContent() {
                         onUploadClick = { navController.navigate(UploadRecipeRoute()) },
                         onEditRecipe = { navController.navigate(UploadRecipeRoute(editId = it)) },
                         onExploreClick = { navController.switchTab(DiscoverRoute) },
-                        onSignIn = { navController.navigate(LoginRoute(fromGuest = true)) },
-                        onSignedOut = {}, // gerbang login di DapurWawaNavHost otomatis menampilkan Login
-                    )
-                }
-                composable<LoginRoute>(
-                    enterTransition = { slideInHorizontally { it } },
-                    popExitTransition = { slideOutHorizontally { it } },
-                ) {
-                    // Dibuka dari mode guest: setelah berhasil login, kembali ke halaman sebelumnya
-                    LoginScreen(
-                        onSignedIn = { navController.navigateUp() },
-                        onGuest = { navController.navigateUp() },
-                        showGuestOption = false,
+                        // Setelah sign out / guest menekan Sign in, gerbang login di DapurWawaNavHost
+                        // otomatis menampilkan halaman login awal
+                        onSignedOut = {},
                     )
                 }
                 composable<RecipeDetailRoute>(
@@ -171,7 +158,8 @@ private fun DapurWawaAppContent() {
                 ) {
                     RecipeDetailScreen(
                         onBack = { navController.navigateUp() },
-                        onSignIn = { navController.navigate(LoginRoute(fromGuest = true)) },
+                        // Guest menekan Sign in: keluar dari mode guest, kembali ke halaman login awal
+                        onSignIn = { authRepository.signOut() },
                     )
                 }
                 composable<UploadRecipeRoute>(

@@ -70,7 +70,6 @@ fun AccountScreen(
     onUploadClick: () -> Unit,
     onEditRecipe: (String) -> Unit,
     onExploreClick: () -> Unit,
-    onSignIn: () -> Unit,
     onSignedOut: () -> Unit,
     viewModel: AccountViewModel = viewModel(factory = AccountViewModel.Factory),
 ) {
@@ -85,6 +84,13 @@ fun AccountScreen(
         if (state.isGuest) showSignInPrompt = true else action()
     }
 
+    // Keluar dari sesi (guest atau user) lalu kembali ke halaman login awal,
+    // satu-satunya halaman login di aplikasi.
+    fun goToStartLogin() {
+        viewModel.signOut()
+        onSignedOut()
+    }
+
     AccountContent(
         state = state,
         onSelectTab = viewModel::selectTab,
@@ -92,9 +98,9 @@ fun AccountScreen(
         onRecipeClick = onRecipeClick,
         onUploadClick = { requireAccount(onUploadClick) },
         onEditProfile = { requireAccount { showEditProfile = true } },
-        onSignIn = onSignIn,
+        onSignIn = ::goToStartLogin,
         onSignOut = { showSignOut = true },
-        onExploreClick = if (state.isGuest) onSignIn else onExploreClick,
+        onExploreClick = if (state.isGuest) ::goToStartLogin else onExploreClick,
         onRemoveFavorite = viewModel::removeFavorite,
         onEditRecipe = onEditRecipe,
         onToggleVisibility = viewModel::toggleVisibility,
@@ -115,7 +121,7 @@ fun AccountScreen(
         SignInPromptDialog(
             onSignIn = {
                 showSignInPrompt = false
-                onSignIn()
+                goToStartLogin()
             },
             onDismiss = { showSignInPrompt = false },
         )
@@ -139,8 +145,7 @@ fun AccountScreen(
             confirmLabel = "Sign out",
             onConfirm = {
                 showSignOut = false
-                viewModel.signOut()
-                onSignedOut()
+                goToStartLogin()
             },
             onDismiss = { showSignOut = false },
         )

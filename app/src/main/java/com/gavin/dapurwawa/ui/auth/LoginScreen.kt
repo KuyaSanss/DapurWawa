@@ -59,13 +59,11 @@ import androidx.compose.ui.tooling.preview.Preview
 fun LoginScreen(
     onSignedIn: () -> Unit,
     onGuest: () -> Unit,
-    showGuestOption: Boolean = true,
     viewModel: LoginViewModel = viewModel(factory = LoginViewModel.Factory),
 ) {
     val form by viewModel.form.collectAsStateWithLifecycle()
     LoginContent(
         form = form,
-        showGuestOption = showGuestOption,
         onNameChange = viewModel::onNameChange,
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
@@ -82,7 +80,6 @@ fun LoginScreen(
 @Composable
 fun LoginContent(
     form: LoginFormState,
-    showGuestOption: Boolean,
     onNameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
@@ -225,34 +222,32 @@ fun LoginContent(
             )
         }
 
-        if (showGuestOption) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 32.dp, bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                HorizontalDivider(Modifier.weight(1f), color = DiscoverColors.Line)
-                Text("or", fontSize = 12.sp, color = DiscoverColors.InkMuted, modifier = Modifier.padding(horizontal = 12.dp))
-                HorizontalDivider(Modifier.weight(1f), color = DiscoverColors.Line)
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(DiscoverColors.Surface)
-                    .border(1.dp, DiscoverColors.Line, RoundedCornerShape(14.dp))
-                    .clickable(onClick = onGuest)
-                    .padding(vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text("Continue as guest", color = DiscoverColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Browse recipes without an account", color = DiscoverColors.InkMuted, fontSize = 12.sp)
-            }
+        // Satu-satunya halaman login: selalu ada pilihan masuk sebagai guest
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 32.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HorizontalDivider(Modifier.weight(1f), color = DiscoverColors.Line)
+            Text("or", fontSize = 12.sp, color = DiscoverColors.InkMuted, modifier = Modifier.padding(horizontal = 12.dp))
+            HorizontalDivider(Modifier.weight(1f), color = DiscoverColors.Line)
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(DiscoverColors.Surface)
+                .border(1.dp, DiscoverColors.Line, RoundedCornerShape(14.dp))
+                .clickable(onClick = onGuest)
+                .padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Continue as guest", color = DiscoverColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text("Browse recipes without an account", color = DiscoverColors.InkMuted, fontSize = 12.sp)
         }
     }
 }
-
 
 // Preview: buka panel Split / Design di Android Studio. Klik bagian mana pun untuk lompat ke kodenya.
 
@@ -262,7 +257,6 @@ private fun LoginSignInPreview() {
     DapurWawaTheme {
         LoginContent(
             form = LoginFormState(email = "dava@example.com"),
-            showGuestOption = true,
             onNameChange = {}, onEmailChange = {}, onPasswordChange = {},
             onToggleMode = {}, onSubmit = {}, onGuest = {},
         )
@@ -281,22 +275,9 @@ private fun LoginSignUpPreview() {
                 password = "abc",
                 error = "Password must be at least 6 characters.",
             ),
-            showGuestOption = true,
             onNameChange = {}, onEmailChange = {}, onPasswordChange = {},
             onToggleMode = {}, onSubmit = {}, onGuest = {},
         )
     }
 }
 
-@Preview(name = "Login - opened from guest", showBackground = true, heightDp = 700)
-@Composable
-private fun LoginFromGuestPreview() {
-    DapurWawaTheme {
-        LoginContent(
-            form = LoginFormState(),
-            showGuestOption = false,
-            onNameChange = {}, onEmailChange = {}, onPasswordChange = {},
-            onToggleMode = {}, onSubmit = {}, onGuest = {},
-        )
-    }
-}

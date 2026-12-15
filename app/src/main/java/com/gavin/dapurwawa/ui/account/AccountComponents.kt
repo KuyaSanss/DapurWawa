@@ -196,6 +196,7 @@ fun ProfileHeader(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlineAction("Edit profile", Icons.Rounded.Edit, DiscoverColors.Ink, onEditProfile, Modifier.weight(1f))
             if (isGuest) {
+                // Guest: Sign in membawa ke halaman login awal
                 OutlineAction("Sign in", Icons.AutoMirrored.Rounded.Login, DiscoverColors.Accent, onSignIn, Modifier.weight(1f))
             } else {
                 OutlineAction("Sign out", Icons.AutoMirrored.Rounded.Logout, DiscoverColors.Missing, onSignOut, Modifier.weight(1f))

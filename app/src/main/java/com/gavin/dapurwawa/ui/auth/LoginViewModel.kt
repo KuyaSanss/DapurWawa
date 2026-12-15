@@ -1,9 +1,7 @@
 package com.gavin.dapurwawa.ui.auth
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gavin.dapurwawa.DapurWawaApp
@@ -22,14 +20,10 @@ data class LoginFormState(
 )
 
 class LoginViewModel(
-    savedStateHandle: SavedStateHandle,
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
-    private val _form = MutableStateFlow(
-        // Argumen dari LoginRoute. Kalau dibuka di gerbang login (bukan lewat navigasi), argumennya tidak ada.
-        LoginFormState(isSignUp = savedStateHandle.get<Boolean>("startWithSignUp") ?: false),
-    )
+    private val _form = MutableStateFlow(LoginFormState())
     val form: StateFlow<LoginFormState> = _form.asStateFlow()
 
     fun onNameChange(value: String) = _form.update { it.copy(name = value.take(30), error = null) }
@@ -64,7 +58,7 @@ class LoginViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as DapurWawaApp
-                LoginViewModel(createSavedStateHandle(), app.container.authRepository)
+                LoginViewModel(app.container.authRepository)
             }
         }
     }
