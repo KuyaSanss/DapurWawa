@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.gavin.dapurwawa.data.model.Recipe
 import com.gavin.dapurwawa.data.repository.DiscoverRepository
 import com.gavin.dapurwawa.data.repository.NetworkDiscoverRepository
+import com.gavin.dapurwawa.data.repository.PriceRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ private val INGREDIENT_OPTIONS = listOf(
 
 class DiscoverViewModel(
     private val repository: DiscoverRepository = NetworkDiscoverRepository(),
+    private val priceRepository: PriceRepository = PriceRepository(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DiscoverUiState(ingredientOptions = INGREDIENT_OPTIONS))
@@ -37,6 +39,7 @@ class DiscoverViewModel(
 
     init {
         loadCategories()
+        loadPrices()
         loadResults()
     }
 
@@ -46,10 +49,15 @@ class DiscoverViewModel(
         loadResults(waitBeforeLoading = true)
     }
 
-    /** Pilih satu bahan; tap bahan yang sama lagi untuk membatalkan. */
-    fun selectIngredient(name: String) {
+    /** Centang / hapus centang satu bahan (boleh lebih dari satu). */
+    fun toggleIngredient(name: String) {
         _uiState.update {
-            it.copy(selectedIngredient = if (it.selectedIngredient == name) null else name)
+            val ingredients = if (name in it.selectedIngredients) {
+                it.selectedIngredients - name
+            } else {
+                it.selectedIngredients + name
+            }
+            it.copy(selectedIngredients = ingredients)
         }
         loadResults()
     }
@@ -71,7 +79,7 @@ class DiscoverViewModel(
         _uiState.update {
             it.copy(
                 searchQuery = "",
-                selectedIngredient = null,
+                selectedIngredients = emptySet(),
                 selectedTools = emptySet(),
                 selectedCategory = null,
             )
@@ -83,6 +91,9 @@ class DiscoverViewModel(
     fun retry() {
         if (_uiState.value.categories.isEmpty()) {
             loadCategories()
+        }
+        if (_uiState.value.prices.isEmpty()) {
+            loadPrices()
         }
         loadResults()
     }
@@ -97,6 +108,18 @@ class DiscoverViewModel(
             } catch (e: HttpException) {
                 // Diabaikan juga, alasannya sama
             }
+        }
+    }
+
+    /**
+     * Ambil semua perkiraan harga dari DapurWawa API.
+     * Kalau server mati, hasilnya kosong dan semua harga tampil "-".
+     * Public karena dipanggil lagi oleh Screen setelah user memberi izin jaringan lokal.
+     */
+    fun loadPrices() {
+        viewModelScope.launch {
+            val prices = priceRepository.getAllPrices()
+            _uiState.update { it.copy(prices = prices) }
         }
     }
 
@@ -139,8 +162,9 @@ class DiscoverViewModel(
         if (state.selectedCategory != null) {
             lists.add(repository.getRecipesByCategory(state.selectedCategory))
         }
-        if (state.selectedIngredient != null) {
-            lists.add(repository.getRecipesByIngredient(state.selectedIngredient))
+        // Satu request per bahan (TheMealDB gratis hanya bisa 1 bahan per request)
+        for (ingredient in state.selectedIngredients) {
+            lists.add(repository.getRecipesByIngredient(ingredient))
         }
         if (lists.isEmpty()) {
             // Tidak ada filter: tampilkan resep dari search kosong

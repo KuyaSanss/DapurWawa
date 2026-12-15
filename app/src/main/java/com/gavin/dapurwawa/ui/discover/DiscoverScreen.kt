@@ -1,11 +1,14 @@
 package com.gavin.dapurwawa.ui.discover
 
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,24 +20,29 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gavin.dapurwawa.data.model.CookingTools
 import com.gavin.dapurwawa.data.repository.DummyRecipes
 import com.gavin.dapurwawa.ui.discover.components.CategoryTabs
-import com.gavin.dapurwawa.ui.discover.components.IngredientFilterChip
 import com.gavin.dapurwawa.ui.discover.components.RecipeRow
 import com.gavin.dapurwawa.ui.discover.components.RecipeRowPlaceholder
 import com.gavin.dapurwawa.ui.discover.components.RecipeSearchBar
-import com.gavin.dapurwawa.ui.discover.components.ToolSelector
+import com.gavin.dapurwawa.ui.discover.components.FilterDropdown
+
+private const val LOCAL_NETWORK_PERMISSION = "android.permission.ACCESS_LOCAL_NETWORK"
 
 /** Stateful: ambil state dari ViewModel lalu teruskan ke [DiscoverContent]. */
 @Composable
@@ -44,10 +52,29 @@ fun DiscoverScreen(
     viewModel: DiscoverViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Android 17+ memblokir koneksi ke jaringan lokal (DapurWawa API di laptop)
+    // sampai user memberi izin. Setelah diizinkan, harga diambil ulang.
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { isGranted ->
+        if (isGranted) {
+            viewModel.loadPrices()
+        }
+    }
+    LaunchedEffect(Unit) {
+        val alreadyGranted = ContextCompat.checkSelfPermission(context, LOCAL_NETWORK_PERMISSION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (Build.VERSION.SDK_INT >= 37 && !alreadyGranted) {
+            permissionLauncher.launch(LOCAL_NETWORK_PERMISSION)
+        }
+    }
+
     DiscoverContent(
         state = state,
         onSearchChange = viewModel::onSearchQueryChange,
-        onSelectIngredient = viewModel::selectIngredient,
+        onToggleIngredient = viewModel::toggleIngredient,
         onToggleTool = viewModel::toggleTool,
         onSelectCategory = viewModel::selectCategory,
         onClearFilters = viewModel::clearFilters,
@@ -63,7 +90,7 @@ fun DiscoverScreen(
 fun DiscoverContent(
     state: DiscoverUiState,
     onSearchChange: (String) -> Unit,
-    onSelectIngredient: (String) -> Unit,
+    onToggleIngredient: (String) -> Unit,
     onToggleTool: (String) -> Unit,
     onSelectCategory: (String?) -> Unit,
     onClearFilters: () -> Unit,
@@ -106,32 +133,25 @@ fun DiscoverContent(
             )
         }
 
-        item(key = "ingredients") {
-            Column {
-                SectionLabel(title = "Filter by ingredient", hint = "Pick one")
-                FlowRow(
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    state.ingredientOptions.forEach { name ->
-                        IngredientFilterChip(
-                            name = name,
-                            isSelected = state.selectedIngredient == name,
-                            onClick = { onSelectIngredient(name) },
-                        )
-                    }
-                }
-            }
-        }
-
-        item(key = "tools") {
-            Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                SectionLabel(title = "Tools you have", hint = "Leave empty if any")
-                ToolSelector(
+        // Dua dropdown berisi checkbox, tepat di bawah search bar
+        item(key = "filters") {
+            Row(
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                FilterDropdown(
+                    label = "Ingredients",
+                    options = state.ingredientOptions,
+                    selected = state.selectedIngredients,
+                    onToggle = onToggleIngredient,
+                    modifier = Modifier.weight(1f),
+                )
+                FilterDropdown(
+                    label = "Tools you have",
+                    options = CookingTools.DEFAULTS,
                     selected = state.selectedTools,
                     onToggle = onToggleTool,
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -177,6 +197,7 @@ fun DiscoverContent(
             else -> items(state.results, key = { it.id }) { recipe ->
                 RecipeRow(
                     recipe = recipe,
+                    price = state.prices[recipe.id], // null kalau belum ada harga -> "-"
                     onClick = { onRecipeClick(recipe.id) },
                     modifier = Modifier
                         .animateItem()
@@ -184,25 +205,6 @@ fun DiscoverContent(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SectionLabel(title: String, hint: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Text(
-            text = title,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = DiscoverColors.Ink,
-        )
-        Text(text = hint, fontSize = 12.sp, color = DiscoverColors.InkMuted)
     }
 }
 
@@ -320,12 +322,12 @@ private fun DiscoverPreview() {
         state = DiscoverUiState(
             isLoading = false,
             ingredientOptions = listOf("Egg", "Rice", "Chicken", "Tofu", "Noodles", "Tomato"),
-            selectedIngredient = "Egg",
+            selectedIngredients = setOf("Egg"),
             categories = DummyRecipes.all.map { it.category }.distinct().sorted(),
             results = DummyRecipes.all.take(4),
         ),
         onSearchChange = {},
-        onSelectIngredient = {},
+        onToggleIngredient = {},
         onToggleTool = {},
         onSelectCategory = {},
         onClearFilters = {},

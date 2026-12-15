@@ -59,6 +59,7 @@ import com.gavin.dapurwawa.data.model.Ingredient
 import com.gavin.dapurwawa.data.model.Recipe
 import com.gavin.dapurwawa.data.repository.DummyRecipes
 import com.gavin.dapurwawa.ui.discover.DiscoverColors
+import com.gavin.dapurwawa.ui.discover.formatPrice
 
 private val SavedRed = Color(0xFFD64545)
 
@@ -206,7 +207,7 @@ private fun DetailBody(
         contentPadding = PaddingValues(bottom = 32.dp),
     ) {
         item(key = "hero") { Hero(recipe) }
-        item(key = "info") { RecipeInfo(recipe) }
+        item(key = "info") { RecipeInfo(recipe = recipe, price = state.price) }
         item(key = "tabs") {
             TabSwitcher(
                 selected = state.tab,
@@ -285,7 +286,7 @@ private fun Hero(recipe: Recipe) {
 }
 
 @Composable
-private fun RecipeInfo(recipe: Recipe) {
+private fun RecipeInfo(recipe: Recipe, price: Int?) {
     val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier
@@ -309,6 +310,12 @@ private fun RecipeInfo(recipe: Recipe) {
             lineHeight = 32.sp,
             fontWeight = FontWeight.Bold,
             color = DiscoverColors.Ink,
+        )
+        Text(
+            text = "Estimated price: ${formatPrice(price)}",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = DiscoverColors.Accent,
         )
 
         Text(

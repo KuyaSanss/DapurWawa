@@ -25,10 +25,12 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.gavin.dapurwawa.data.model.Recipe
 import com.gavin.dapurwawa.ui.discover.DiscoverColors
+import com.gavin.dapurwawa.ui.discover.formatPrice
 
 @Composable
 fun RecipeRow(
     recipe: Recipe,
+    price: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,6 +93,13 @@ fun RecipeRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            // Perkiraan harga dari DapurWawa API ("-" kalau belum ada)
+            Text(
+                text = "Est. price: ${formatPrice(price)}",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = DiscoverColors.Accent,
+            )
         }
     }
 }
