@@ -50,8 +50,8 @@ class DiscoverViewModel(
     private var myRecipes: List<Recipe> = emptyList()
 
     init {
+        // Harga tidak diambil di sini, tapi setiap kali halaman tampil (lihat DiscoverScreen)
         loadCategories()
-        loadPrices()
         loadResults()
         watchMyRecipes()
     }
@@ -138,13 +138,16 @@ class DiscoverViewModel(
 
     /**
      * Ambil semua perkiraan harga dari DapurWawa API.
-     * Kalau server mati, hasilnya kosong dan semua harga tampil "-".
-     * Public karena dipanggil lagi oleh Screen setelah user memberi izin jaringan lokal.
+     * Dipanggil Screen setiap kali halaman Discover tampil, jadi kalau server baru dinyalakan,
+     * harga muncul tanpa perlu menutup aplikasi.
+     * Kalau server mati, hasilnya kosong dan harga yang sudah tampil tidak dihapus.
      */
     fun loadPrices() {
         viewModelScope.launch {
             val prices = priceRepository.getAllPrices()
-            _uiState.update { it.copy(prices = prices) }
+            if (prices.isNotEmpty()) {
+                _uiState.update { it.copy(prices = prices) }
+            }
         }
     }
 

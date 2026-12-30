@@ -32,6 +32,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gavin.dapurwawa.data.model.CookingTools
@@ -52,6 +54,12 @@ fun DiscoverScreen(
     viewModel: DiscoverViewModel = viewModel(factory = DiscoverViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // ON_RESUME = halaman tampil lagi (dibuka, pindah tab, kembali dari Detail, atau aplikasi dibuka lagi).
+    // Harga diambil ulang di sini supaya selalu terbaru.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.loadPrices()
+    }
 
     // Android 17+ memblokir koneksi ke jaringan lokal (DapurWawa API di laptop)
     // sampai user memberi izin. Setelah diizinkan, harga diambil ulang.
