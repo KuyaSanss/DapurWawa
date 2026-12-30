@@ -8,7 +8,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Path
 
-/** Satu data harga dari DapurWawa API (backend buatan sendiri, folder backend/ di project ini). */
+/** Satu data harga dari DapurWawa API (backend buatan sendiri, ada di repo terpisah: API-DapurWawa). */
 @Serializable
 data class RecipePriceDto(
     val mealId: String,
